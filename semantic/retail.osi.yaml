@@ -1,0 +1,380 @@
+# Open Semantic Interchange (OSI) / Apache Ossie semantic model.
+# Format follows the Ossie core spec 0.3.0.dev0 (github.com/apache/ossie, core-spec/spec.md).
+# The spec is a draft; check the version string before relying on this in production.
+version: "0.3.0.dev0"
+
+name: retail_semantic_model
+description: >
+  Governed business definitions for a multi-region online retailer. One file is
+  the single source of truth for SQL, the ontology/knowledge graph and AI agents.
+ai_context:
+  instructions: >
+    "Revenue" or "sales" means net_revenue unless the user explicitly asks for
+    gross bookings. All money metrics are in USD (orders are stored in local
+    currency and converted with fx_rates). Internal QA test accounts
+    (customers.is_test) are never part of business metrics. Only completed
+    orders count towards revenue, order counts and active customers.
+  synonyms:
+    - retail analytics
+    - sales model
+
+datasets:
+  # ---------------------------------------------------------------- customers
+  - name: customers
+    source: main.customers
+    primary_key: [customer_id]
+    description: One row per customer account, including internal QA test accounts.
+    ai_context:
+      synonyms: [clients, buyers, shoppers, accounts]
+    fields:
+      - name: customer_id
+        expression:
+          sql: customer_id
+        datatype: Integer
+        description: Unique customer identifier.
+        dimension:
+          is_time: false
+      - name: customer_name
+        expression:
+          sql: full_name
+        datatype: String
+        description: Customer display name.
+        ai_context:
+          synonyms: [name, client name]
+      - name: region
+        expression:
+          sql: region
+        datatype: String
+        description: Sales region of the customer (Americas, EMEA, APAC).
+        ai_context:
+          synonyms: [geography, market, territory, geo]
+      - name: segment
+        expression:
+          sql: segment
+        datatype: String
+        description: Customer segment (Consumer, SMB, Enterprise).
+        ai_context:
+          synonyms: [customer type, tier]
+      - name: signup_date
+        expression:
+          sql: signup_date
+        datatype: Date
+        description: Date the customer account was created.
+        dimension:
+          is_time: true
+        extended_metadata:
+          default_time_granularity: month
+      - name: is_test
+        expression:
+          sql: is_test
+        datatype: Boolean
+        description: True for internal QA test accounts.
+        ai_context:
+          instructions: Test accounts are excluded from every business metric.
+          synonyms: [test account, QA account, internal account]
+
+  # ---------------------------------------------------------------- products
+  - name: products
+    source: main.products
+    primary_key: [product_id]
+    description: Product catalogue.
+    ai_context:
+      synonyms: [items, SKUs, catalogue, catalog]
+    fields:
+      - name: product_id
+        expression:
+          sql: product_id
+        datatype: Integer
+        description: Unique product identifier.
+      - name: product_name
+        expression:
+          sql: product_name
+        datatype: String
+        description: Product display name.
+        ai_context:
+          synonyms: [product, item name]
+      - name: category
+        expression:
+          sql: category
+        datatype: String
+        description: Product category (Electronics, Home, Apparel, Grocery).
+        ai_context:
+          synonyms: [product category, department, product line]
+      - name: list_price_usd
+        expression:
+          sql: list_price_usd
+        datatype: Decimal
+        description: Catalogue list price in USD.
+
+  # ------------------------------------------------------------------ orders
+  - name: orders
+    source: main.orders
+    primary_key: [order_id]
+    description: >
+      One row per order. Amounts are in the order's local currency. Status is
+      completed, returned or cancelled.
+    ai_context:
+      synonyms: [transactions, purchases, sales orders]
+    fields:
+      - name: order_id
+        expression:
+          sql: order_id
+        datatype: Integer
+        description: Unique order identifier.
+      - name: customer_id
+        expression:
+          sql: customer_id
+        datatype: Integer
+        description: Customer who placed the order.
+      - name: product_id
+        expression:
+          sql: product_id
+        datatype: Integer
+        description: Product ordered.
+      - name: order_date
+        expression:
+          sql: order_date
+        datatype: Date
+        description: Date the order was placed. Default time dimension for order metrics.
+        dimension:
+          is_time: true
+        extended_metadata:
+          default_time_granularity: month
+        ai_context:
+          synonyms: [date, purchase date, sale date, when]
+      - name: status
+        expression:
+          sql: status
+        datatype: String
+        description: Order lifecycle status (completed, returned, cancelled).
+        ai_context:
+          synonyms: [order status, state]
+      - name: channel
+        expression:
+          sql: channel
+        datatype: String
+        description: Sales channel (web, mobile, store).
+        ai_context:
+          synonyms: [sales channel, platform, touchpoint]
+      - name: currency
+        expression:
+          sql: currency
+        datatype: String
+        description: ISO currency code of the order amounts.
+      - name: quantity
+        expression:
+          sql: quantity
+        datatype: Integer
+        description: Units ordered.
+        extended_metadata:
+          default_aggregation: sum
+      - name: gross_amount
+        expression:
+          sql: gross_amount
+        datatype: Decimal
+        description: Order value before discounts, in local currency.
+        extended_metadata:
+          hidden: true
+      - name: discount_amount
+        expression:
+          sql: discount_amount
+        datatype: Decimal
+        description: Discount applied, in local currency.
+        extended_metadata:
+          hidden: true
+      - name: recognized_amount
+        expression:
+          sql: "CASE WHEN status = 'completed' THEN gross_amount - discount_amount ELSE 0 END"
+        datatype: Decimal
+        description: Net amount recognized as revenue (completed orders, after discount), in local currency.
+        extended_metadata:
+          hidden: true
+      - name: is_completed
+        expression:
+          sql: "status = 'completed'"
+        datatype: Boolean
+        description: True when the order was fulfilled and not returned.
+      - name: is_returned
+        expression:
+          sql: "status = 'returned'"
+        datatype: Boolean
+        description: True when the order was returned.
+
+  # ---------------------------------------------------------------- fx_rates
+  - name: fx_rates
+    source: main.fx_rates
+    primary_key: [currency]
+    description: Conversion rate from each currency to USD.
+    ai_context:
+      synonyms: [exchange rates, currency conversion]
+    fields:
+      - name: currency
+        expression:
+          sql: currency
+        datatype: String
+        description: ISO currency code.
+      - name: usd_rate
+        expression:
+          sql: usd_rate
+        datatype: Decimal
+        description: Multiply a local amount by this rate to get USD.
+
+relationships:
+  - name: order_placed_by
+    from: orders
+    to: customers
+    from_columns: [customer_id]
+    to_columns: [customer_id]
+    cardinality: ManyToOne
+    ai_context:
+      synonyms: [customer of order, placed by]
+  - name: order_contains
+    from: orders
+    to: products
+    from_columns: [product_id]
+    to_columns: [product_id]
+    cardinality: ManyToOne
+    ai_context:
+      synonyms: [product of order]
+  - name: order_priced_in
+    from: orders
+    to: fx_rates
+    from_columns: [currency]
+    to_columns: [currency]
+    cardinality: ManyToOne
+    ai_context:
+      synonyms: [order currency conversion]
+
+metrics:
+  - name: net_revenue
+    display_name: Net Revenue (USD)
+    expression:
+      sql: >-
+        SUM(CASE WHEN NOT customers.is_test
+            THEN orders.recognized_amount * fx_rates.usd_rate ELSE 0 END)
+    datatype: Decimal
+    description: >
+      Revenue in USD from completed orders, after discounts, excluding returned
+      and cancelled orders and internal test accounts.
+    extended_metadata:
+      desired_direction: higher_is_better
+    ai_context:
+      synonyms: [revenue, sales, net sales, turnover, income, top line]
+
+  - name: gross_bookings
+    display_name: Gross Bookings (USD)
+    expression:
+      sql: >-
+        SUM(CASE WHEN NOT customers.is_test AND orders.status <> 'cancelled'
+            THEN orders.gross_amount * fx_rates.usd_rate ELSE 0 END)
+    datatype: Decimal
+    description: >
+      Order value in USD before discounts and returns, excluding cancelled
+      orders and test accounts.
+    extended_metadata:
+      desired_direction: higher_is_better
+    ai_context:
+      synonyms: [bookings, GMV, gross merchandise value, gross sales]
+
+  - name: order_count
+    display_name: Completed Orders
+    expression:
+      sql: >-
+        COUNT(DISTINCT CASE WHEN NOT customers.is_test AND orders.is_completed
+            THEN orders.order_id END)
+    datatype: Integer
+    description: Number of completed orders from real customers.
+    extended_metadata:
+      desired_direction: higher_is_better
+    ai_context:
+      synonyms: [orders, number of orders, order volume, transactions]
+
+  - name: active_customers
+    display_name: Active Customers
+    expression:
+      sql: >-
+        COUNT(DISTINCT CASE WHEN NOT customers.is_test AND orders.is_completed
+            THEN orders.customer_id END)
+    datatype: Integer
+    description: Distinct real customers with at least one completed order in the period.
+    extended_metadata:
+      desired_direction: higher_is_better
+    ai_context:
+      synonyms: [buyers, purchasing customers, customer count, unique customers]
+
+  - name: average_order_value
+    display_name: Average Order Value (USD)
+    expression:
+      sql: >-
+        SUM(CASE WHEN NOT customers.is_test
+            THEN orders.recognized_amount * fx_rates.usd_rate ELSE 0 END)
+        / NULLIF(COUNT(DISTINCT CASE WHEN NOT customers.is_test AND orders.is_completed
+            THEN orders.order_id END), 0)
+    datatype: Decimal
+    description: Net revenue divided by completed orders.
+    extended_metadata:
+      desired_direction: higher_is_better
+    ai_context:
+      synonyms: [AOV, basket size, average basket, average ticket]
+
+  - name: return_rate
+    display_name: Return Rate
+    expression:
+      sql: >-
+        1.0 * COUNT(DISTINCT CASE WHEN NOT customers.is_test AND orders.is_returned
+            THEN orders.order_id END)
+        / NULLIF(COUNT(DISTINCT CASE WHEN NOT customers.is_test
+            AND orders.status IN ('completed', 'returned') THEN orders.order_id END), 0)
+    datatype: Float
+    description: Share of fulfilled orders (completed + returned) that were returned. Cancelled orders are excluded.
+    extended_metadata:
+      desired_direction: lower_is_better
+    ai_context:
+      synonyms: [returns, refund rate, return percentage]
+
+  - name: units_sold
+    display_name: Units Sold
+    expression:
+      sql: >-
+        SUM(CASE WHEN NOT customers.is_test AND orders.is_completed
+            THEN orders.quantity ELSE 0 END)
+    datatype: Integer
+    description: Units on completed orders from real customers.
+    extended_metadata:
+      desired_direction: higher_is_better
+    ai_context:
+      synonyms: [units, quantity sold, volume]
+
+# Vendor-specific data that portable OSI consumers may ignore. This POC uses it
+# to attach ontology semantics (business concepts, subclasses defined by rules,
+# and what each metric excludes) on top of the portable model.
+nonportable_extensions:
+  - vendor_name: ONTOLOGY_POC
+    data:
+      namespace: "https://example.org/retail#"
+      concepts:
+        customers: Customer
+        products: Product
+        orders: Order
+        fx_rates: ExchangeRate
+      subclasses:
+        - class: TestCustomer
+          parent: Customer
+          rule: "customers.is_test = true"
+        - class: CompletedOrder
+          parent: Order
+          rule: "orders.status = 'completed'"
+        - class: ReturnedOrder
+          parent: Order
+          rule: "orders.status = 'returned'"
+        - class: CancelledOrder
+          parent: Order
+          rule: "orders.status = 'cancelled'"
+      metric_exclusions:
+        net_revenue: [TestCustomer, ReturnedOrder, CancelledOrder]
+        gross_bookings: [TestCustomer, CancelledOrder]
+        order_count: [TestCustomer, ReturnedOrder, CancelledOrder]
+        active_customers: [TestCustomer, ReturnedOrder, CancelledOrder]
+        average_order_value: [TestCustomer, ReturnedOrder, CancelledOrder]
+        return_rate: [TestCustomer, CancelledOrder]
+        units_sold: [TestCustomer, ReturnedOrder, CancelledOrder]
