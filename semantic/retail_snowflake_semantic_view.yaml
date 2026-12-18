@@ -1,0 +1,261 @@
+# Snowflake semantic view, YAML form (the format used by SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML
+# and Cortex Analyst). Spec: docs.snowflake.com/en/user-guide/views-semantic/semantic-view-yaml-spec
+#
+# This plays the role of "the model the Snowflake team already maintains". The Interchange tab
+# converts it to OSI, runs both, and checks the numbers match the hand-written OSI model.
+# Not validated against a live Snowflake account.
+name: retail_semantic_view
+description: Governed retail definitions maintained by the data platform team in Snowflake.
+
+tables:
+  - name: customers
+    description: One row per customer account, including internal QA test accounts.
+    base_table:
+      database: RETAIL_DB
+      schema: PUBLIC
+      table: CUSTOMERS
+    primary_key:
+      columns: [customer_id]
+    synonyms: [clients, buyers, shoppers, accounts]
+    dimensions:
+      - name: customer_id
+        expr: customer_id
+        data_type: NUMBER(38,0)
+        description: Unique customer identifier.
+      - name: customer_name
+        expr: full_name
+        data_type: VARCHAR
+        description: Customer display name.
+        synonyms: [name, client name]
+      - name: region
+        expr: region
+        data_type: VARCHAR
+        description: Sales region of the customer (Americas, EMEA, APAC).
+        synonyms: [geography, market, territory, geo]
+        is_enum: true
+        sample_values: [Americas, EMEA, APAC]
+      - name: segment
+        expr: segment
+        data_type: VARCHAR
+        description: Customer segment (Consumer, SMB, Enterprise).
+        synonyms: [customer type, tier]
+        is_enum: true
+        sample_values: [Consumer, SMB, Enterprise]
+      - name: is_test
+        expr: is_test
+        data_type: BOOLEAN
+        description: True for internal QA test accounts.
+        synonyms: [test account, QA account, internal account]
+    time_dimensions:
+      - name: signup_date
+        expr: signup_date
+        data_type: DATE
+        description: Date the customer account was created.
+
+  - name: products
+    description: Product catalogue.
+    base_table:
+      database: RETAIL_DB
+      schema: PUBLIC
+      table: PRODUCTS
+    primary_key:
+      columns: [product_id]
+    synonyms: [items, SKUs, catalogue, catalog]
+    dimensions:
+      - name: product_id
+        expr: product_id
+        data_type: NUMBER(38,0)
+        description: Unique product identifier.
+      - name: product_name
+        expr: product_name
+        data_type: VARCHAR
+        description: Product display name.
+        synonyms: [product, item name]
+      - name: category
+        expr: category
+        data_type: VARCHAR
+        description: Product category (Electronics, Home, Apparel, Grocery).
+        synonyms: [product category, department, product line]
+        is_enum: true
+        sample_values: [Electronics, Home, Apparel, Grocery]
+    facts:
+      - name: list_price_usd
+        expr: list_price_usd
+        data_type: NUMBER(10,2)
+        description: Catalogue list price in USD.
+
+  - name: orders
+    description: One row per order. Amounts are in the order's local currency.
+    base_table:
+      database: RETAIL_DB
+      schema: PUBLIC
+      table: ORDERS
+    primary_key:
+      columns: [order_id]
+    synonyms: [transactions, purchases, sales orders]
+    dimensions:
+      - name: order_id
+        expr: order_id
+        data_type: NUMBER(38,0)
+        description: Unique order identifier.
+      - name: customer_id
+        expr: customer_id
+        data_type: NUMBER(38,0)
+        description: Customer who placed the order.
+      - name: product_id
+        expr: product_id
+        data_type: NUMBER(38,0)
+        description: Product ordered.
+      - name: status
+        expr: status
+        data_type: VARCHAR
+        description: Order lifecycle status (completed, returned, cancelled).
+        synonyms: [order status, state]
+        is_enum: true
+        sample_values: [completed, returned, cancelled]
+      - name: channel
+        expr: channel
+        data_type: VARCHAR
+        description: Sales channel (web, mobile, store).
+        synonyms: [sales channel, platform, touchpoint]
+        is_enum: true
+        sample_values: [web, mobile, store]
+      - name: currency
+        expr: currency
+        data_type: VARCHAR
+        description: ISO currency code of the order amounts.
+      - name: is_completed
+        expr: "status = 'completed'"
+        data_type: BOOLEAN
+        description: True when the order was fulfilled and not returned.
+      - name: is_returned
+        expr: "status = 'returned'"
+        data_type: BOOLEAN
+        description: True when the order was returned.
+    time_dimensions:
+      - name: order_date
+        expr: order_date
+        data_type: DATE
+        description: Date the order was placed.
+        synonyms: [date, purchase date, sale date, when]
+    facts:
+      - name: quantity
+        expr: quantity
+        data_type: NUMBER(38,0)
+        description: Units ordered.
+      - name: gross_amount
+        expr: gross_amount
+        data_type: NUMBER(14,2)
+        description: Order value before discounts, in local currency.
+        access_modifier: private_access
+      - name: discount_amount
+        expr: discount_amount
+        data_type: NUMBER(14,2)
+        description: Discount applied, in local currency.
+        access_modifier: private_access
+      - name: recognized_amount
+        expr: "CASE WHEN status = 'completed' THEN gross_amount - discount_amount ELSE 0 END"
+        data_type: NUMBER(14,2)
+        description: Net amount recognized as revenue (completed orders, after discount), in local currency.
+        access_modifier: private_access
+    metrics:
+      - name: net_revenue
+        expr: SUM(CASE WHEN NOT customers.is_test THEN orders.recognized_amount * fx_rates.usd_rate ELSE 0 END)
+        description: Revenue in USD from completed orders, after discounts, excluding returned and cancelled orders and internal test accounts.
+        synonyms: [revenue, sales, net sales, turnover, income, top line]
+      - name: gross_bookings
+        expr: SUM(CASE WHEN NOT customers.is_test AND orders.status <> 'cancelled' THEN orders.gross_amount * fx_rates.usd_rate ELSE 0 END)
+        description: Order value in USD before discounts and returns, excluding cancelled orders and test accounts.
+        synonyms: [bookings, GMV, gross merchandise value, gross sales]
+      - name: order_count
+        expr: COUNT(DISTINCT CASE WHEN NOT customers.is_test AND orders.is_completed THEN orders.order_id END)
+        description: Number of completed orders from real customers.
+        synonyms: [orders, number of orders, order volume, transactions]
+      - name: active_customers
+        expr: COUNT(DISTINCT CASE WHEN NOT customers.is_test AND orders.is_completed THEN orders.customer_id END)
+        description: Distinct real customers with at least one completed order in the period.
+        synonyms: [buyers, purchasing customers, customer count, unique customers]
+      - name: units_sold
+        expr: SUM(CASE WHEN NOT customers.is_test AND orders.is_completed THEN orders.quantity ELSE 0 END)
+        description: Units on completed orders from real customers.
+        synonyms: [units, quantity sold, volume]
+      - name: returned_orders
+        expr: COUNT(DISTINCT CASE WHEN NOT customers.is_test AND orders.is_returned THEN orders.order_id END)
+        description: Returned orders from real customers (building block for return_rate).
+        access_modifier: private_access
+      - name: fulfilled_orders
+        expr: COUNT(DISTINCT CASE WHEN NOT customers.is_test AND orders.status IN ('completed', 'returned') THEN orders.order_id END)
+        description: Completed plus returned orders from real customers (building block for return_rate).
+        access_modifier: private_access
+    filters:
+      - name: real_customers_only
+        expr: NOT customers.is_test
+        description: Excludes internal QA test accounts.
+        synonyms: [exclude test accounts]
+
+  - name: fx_rates
+    description: Conversion rate from each currency to USD.
+    base_table:
+      database: RETAIL_DB
+      schema: PUBLIC
+      table: FX_RATES
+    primary_key:
+      columns: [currency]
+    synonyms: [exchange rates, currency conversion]
+    dimensions:
+      - name: currency
+        expr: currency
+        data_type: VARCHAR
+        description: ISO currency code.
+    facts:
+      - name: usd_rate
+        expr: usd_rate
+        data_type: NUMBER(10,4)
+        description: Multiply a local amount by this rate to get USD.
+
+relationships:
+  - name: order_placed_by
+    left_table: orders
+    right_table: customers
+    relationship_columns:
+      - left_column: customer_id
+        right_column: customer_id
+  - name: order_contains
+    left_table: orders
+    right_table: products
+    relationship_columns:
+      - left_column: product_id
+        right_column: product_id
+  - name: order_priced_in
+    left_table: orders
+    right_table: fx_rates
+    relationship_columns:
+      - left_column: currency
+        right_column: currency
+
+# View-level (derived) metrics built from the table metrics above.
+metrics:
+  - name: average_order_value
+    expr: orders.net_revenue / NULLIF(orders.order_count, 0)
+    description: Net revenue divided by completed orders.
+    synonyms: [AOV, basket size, average basket, average ticket]
+  - name: return_rate
+    expr: 1.0 * orders.returned_orders / NULLIF(orders.fulfilled_orders, 0)
+    description: Share of fulfilled orders (completed + returned) that were returned. Cancelled orders are excluded.
+    synonyms: [returns, refund rate, return percentage]
+
+module_custom_instructions:
+  sql_generation: >-
+    "Revenue" or "sales" means net_revenue unless the user explicitly asks for gross bookings.
+    All money metrics are in USD. Never include internal QA test accounts.
+  question_categorization: Questions about profit, costs or margins cannot be answered by this view.
+
+verified_queries:
+  - name: q3_2026_revenue_by_region
+    question: What was net revenue by region in Q3 2026?
+    sql: >-
+      SELECT * FROM SEMANTIC_VIEW(retail_semantic_view
+        DIMENSIONS customers.region
+        METRICS orders.net_revenue
+        WHERE orders.order_date BETWEEN '2026-07-01' AND '2026-09-30')
+    use_as_onboarding_question: true

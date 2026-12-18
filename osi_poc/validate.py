@@ -41,7 +41,8 @@ def _expr_ok(expr) -> bool:
     return isinstance(expr, dict) and bool(expr.get("sql") or expr.get("nonportable_dialects"))
 
 
-def validate(raw: dict, conn: duckdb.DuckDBPyConnection | None = None) -> list[Issue]:
+def validate(raw: dict, conn: duckdb.DuckDBPyConnection | None = None,
+             source_resolver=None) -> list[Issue]:
     issues: list[Issue] = []
     err = lambda p, m: issues.append(Issue("error", p, m))  # noqa: E731
     warn = lambda p, m: issues.append(Issue("warning", p, m))  # noqa: E731
@@ -140,7 +141,7 @@ def validate(raw: dict, conn: duckdb.DuckDBPyConnection | None = None) -> list[I
     if conn is not None and not any(x.level == "error" for x in issues):
         from .compiler import Compiler, Query  # local import: compiler depends on the model
         model = SemanticModel.from_dict(raw)
-        compiler = Compiler(model)
+        compiler = Compiler(model, source_resolver)
         for name in model.metrics:
             try:
                 compiled = compiler.compile(Query(metrics=[name]))

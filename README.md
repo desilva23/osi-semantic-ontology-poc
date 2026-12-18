@@ -17,6 +17,37 @@ metrics, synonyms and AI context). It is now incubating at Apache as **Apache Os
 | **3 · Metric Explorer** | Pick metrics and dimensions with no AI; the compiler writes correct SQL from the model. |
 | **4 · Ask the Agent** | A Groq LLM that can only answer through the semantic layer, with every tool call and generated SQL shown. |
 | **5 · Naive vs Governed** | The same LLM writing raw text-to-SQL vs answering through OSI, side by side. |
+| **6 · Snowflake ↔ OSI** | A second model, written as a **Snowflake semantic view**, converted to OSI: the converted model is valid, all 7 metrics give identical numbers to the hand-written OSI model, Snowflake → OSI → Snowflake comes back with 0 differences, and the OSI model exports to Snowflake with every lossy point reported. |
+
+## Interchange: two semantic models
+
+| File | Role |
+|---|---|
+| `semantic/retail.osi.yaml` | Hand-written OSI model (the governed source used by tabs 1–5) |
+| `semantic/retail_snowflake_semantic_view.yaml` | The same definitions as a Snowflake semantic view (YAML form for `SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML`) |
+
+`osi_poc/snowflake.py` converts in both directions:
+
+| Snowflake semantic view | OSI |
+|---|---|
+| `tables[]`, `base_table` | `datasets[]`, `source` |
+| `dimensions`, `time_dimensions`, `facts` | `fields` (`dimension.is_time`) |
+| table-level `metrics` | model-level `metrics` |
+| view-level derived metrics (`orders.net_revenue / orders.order_count`) | metrics with the referenced metrics **inlined**, since OSI metrics can't reference other metrics |
+| `access_modifier: private_access` | `extended_metadata.hidden` |
+| `relationships` `left_table`/`right_table` | `relationships` `from`/`to`, `ManyToOne` |
+| `synonyms`, `module_custom_instructions` | `ai_context` |
+| `sample_values`, `is_enum`, `filters`, `verified_queries`, exact `data_type`, fact vs dimension | `nonportable_extensions` with `vendor_name: SNOWFLAKE` |
+
+Keeping the Snowflake-only details in `nonportable_extensions` makes Snowflake → OSI → Snowflake
+lossless, while other OSI tools can ignore them. Going the other way, OSI → Snowflake reports what
+Snowflake can't hold (column-level AI instructions, relationship `ai_context`, the ontology extension).
+
+The mapping follows the official converter in
+[apache/ossie-converters/snowflake](https://github.com/apache/ossie-converters/tree/main/snowflake)
+(`uv run ossie-snowflake snowflake-to-ossie -i view.yaml -o model.yaml`). This POC has its own
+copy so the demo runs anywhere without that checkout. The Snowflake YAML has not been loaded
+into a live Snowflake account. For production, use the official converter and test there.
 
 ## Architecture
 
@@ -92,9 +123,11 @@ uv run pytest
 4. **Naive vs Governed (2 min).** Ask *"What were total sales in Q3 2026?"*. The naive bot usually
    sums `gross_amount` across currencies. The governed agent resolves "sales" to `net_revenue`
    through the ontology and explains what it excluded. Expand the tool calls to show the SQL.
-5. **Close (30s).** "Because OSI is an open standard, this same file can feed Snowflake, dbt,
-   Salesforce/Tableau and others through the Ossie converters instead of being rebuilt in each
-   one."
+5. **Interchange (1 min).** Tab 6: the Snowflake team's semantic view converts to OSI and gives
+   identical numbers (7/7), and converts back with 0 differences. Point out the derived metrics
+   that had to be inlined and the details carried in `nonportable_extensions`.
+6. **Close (30s).** "Because OSI is an open standard, definitions move between Snowflake, dbt,
+   Salesforce/Tableau and others instead of being rebuilt in each one."
 
 ## Notes and limits
 
@@ -110,5 +143,6 @@ uv run pytest
   fact table as the base so joins never double count.
 * The naive bot runs model-written SQL on a **read-only** connection, allows only one
   `SELECT`/`WITH` statement, and caps results at 1,000 rows.
-* Portability to dbt and other tools uses the official converters in
-  [apache/ossie-converters](https://github.com/apache/ossie-converters). They are not wired in here.
+* Conversion to formats other than Snowflake (dbt, Databricks, Tableau…) uses the official
+  converters in [apache/ossie-converters](https://github.com/apache/ossie-converters). They are
+  not wired in here.

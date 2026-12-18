@@ -29,6 +29,7 @@ except Exception:  # noqa: BLE001 - no secrets file configured
 
 from osi_poc.agent import GovernedAgent  # noqa: E402
 from osi_poc.compiler import GRAINS, Compiler, Query, QueryError, execute  # noqa: E402
+from osi_poc.interchange import compare, compilers, dump, load_all, local_replica  # noqa: E402
 from osi_poc.llm import is_configured, model_name  # noqa: E402
 from osi_poc.model import SemanticModel  # noqa: E402
 from osi_poc.naive import ask_naive  # noqa: E402
@@ -99,7 +100,7 @@ with st.sidebar:
     st.caption("Data is synthetic. Today's date drives 'last quarter' style questions.")
 
 tabs = st.tabs(["Overview", "1 · OSI Semantic Model", "2 · Ontology", "3 · Metric Explorer",
-                "4 · Ask the Agent", "5 · Naive vs Governed"])
+                "4 · Ask the Agent", "5 · Naive vs Governed", "6 · Snowflake ↔ OSI"])
 
 # ---------------------------------------------------------------- overview
 with tabs[0]:
@@ -115,6 +116,8 @@ definitions. Three consumers read it:
     c1.info("**SQL compiler**\n\nTurns *metric × dimension × filter* requests into correct, safe SQL with the right joins.")
     c2.info("**Ontology / knowledge graph**\n\nThe same file becomes RDF/OWL: concepts, relationships, rules and a business glossary you can query with SPARQL.")
     c3.info("**AI agent (Groq)**\n\nAn LLM that can only answer through the semantic layer, so every number uses the governed definition.")
+    st.markdown("**Interchange (tab 6).** A second model, written as a **Snowflake semantic view**, is "
+                "converted to OSI and back. Both models give identical numbers, and the round trip is lossless.")
     st.markdown("""
 ```
 retail.osi.yaml  ──►  validate  ──►  SQL compiler  ──►  DuckDB
@@ -281,14 +284,16 @@ with tabs[4]:
                 history = []
                 for q, r in st.session_state.chat[-3:]:
                     history += [{"role": "user", "content": q}, {"role": "assistant", "content": r.answer}]
+                res = None
                 with st.spinner("Looking up definitions and querying…"):
                     try:
                         res = get_agent().ask(question, history=history)
                     except Exception as exc:  # noqa: BLE001 - surface API errors in the UI
                         st.error(f"Groq call failed: {exc}")
-                        st.stop()
-                render_agent_result(res, "new")
-            st.session_state.chat.append((question, res))
+                if res is not None:
+                    render_agent_result(res, "new")
+            if res is not None:
+                st.session_state.chat.append((question, res))
 
 # -------------------------------------------------------- naive vs governed
 with tabs[5]:
@@ -327,3 +332,93 @@ with tabs[5]:
                         st.error(f"Groq call failed: {exc}")
             st.info("Look for: amounts summed across currencies (INR inflates totals), returned/cancelled "
                     "orders counted as revenue, discounts ignored, and QA test accounts included.")
+
+# ---------------------------------------------------------------- interchange
+with tabs[6]:
+    st.header("Interchange: Snowflake semantic view ↔ OSI")
+    st.caption("The same business definitions, maintained by a Snowflake team as a semantic view, "
+               "converted to OSI, checked for identical results, and converted back.")
+    ix = load_all()
+    hand_c, sf_c = compilers(ix["osi_from_snowflake"])
+    sf_issues = [i for i in validate(ix["osi_from_snowflake"], cursor(), local_replica) if i.level == "error"]
+    all_metrics = [m["name"] for m in ix["hand_osi"]["metrics"]]
+    totals = compare(cursor(), hand_c, sf_c, all_metrics, start_date="2026-07-01", end_date="2026-09-30")
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Snowflake tables → OSI datasets", f"{len(ix['snowflake']['tables'])} → "
+              f"{len(ix['osi_from_snowflake']['datasets'])}")
+    k2.metric("Converted OSI valid", "Yes" if not sf_issues else f"{len(sf_issues)} errors")
+    k3.metric("Metrics with identical results", f"{int(totals['match'].sum())} / {len(totals)}")
+    k4.metric("Round-trip differences", len(ix["round_trip_diff"]))
+
+    st.subheader("① Snowflake semantic view → OSI")
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Snowflake semantic view** (`retail_snowflake_semantic_view.yaml`)")
+        st.code(dump(ix["snowflake"]), language="yaml", height=520)
+    with right:
+        st.markdown("**Converted OSI model**")
+        st.code(dump(ix["osi_from_snowflake"]), language="yaml", height=520)
+        st.download_button("Download converted OSI", dump(ix["osi_from_snowflake"]),
+                           "retail_from_snowflake.osi.yaml")
+    with st.expander("How the concepts map", expanded=True):
+        st.dataframe(pd.DataFrame([
+            ("tables[] + base_table", "datasets[] + source", "1:1"),
+            ("dimensions / time_dimensions / facts", "fields (dimension.is_time)", "fact vs dimension kept as SNOWFLAKE extension"),
+            ("synonyms, description", "ai_context.synonyms, description", "1:1"),
+            ("table-level metrics", "model-level metrics", "home table kept as extension"),
+            ("view-level derived metrics (orders.net_revenue / orders.order_count)",
+             "metrics with references inlined", "OSI metrics can't reference other metrics; original kept as extension"),
+            ("access_modifier: private_access", "extended_metadata.hidden", "1:1"),
+            ("relationships left_table / right_table", "relationships from / to (ManyToOne)", "1:1"),
+            ("module_custom_instructions", "ai_context.instructions", "full object kept as extension"),
+            ("data_type NUMBER(14,2)", "datatype Decimal", "exact type kept as extension"),
+            ("sample_values, is_enum, filters, verified_queries", "nonportable_extensions (SNOWFLAKE)",
+             "no portable equivalent"),
+        ], columns=["Snowflake", "OSI", "Notes"]), use_container_width=True, hide_index=True)
+    for note in ix["import_notes"]:
+        st.caption(f"• {note}")
+
+    st.subheader("② Do both models give the same numbers?")
+    st.caption("The converted model points at RETAIL_DB.PUBLIC.*; here it runs on the local DuckDB copy "
+               "of those tables. Each metric is compiled from each model separately.")
+    dim = st.selectbox("Break down by", ["(total)", "customers.region", "products.category",
+                                         "orders.channel", "customers.segment"], key="ix_dim")
+    c1, c2 = st.columns(2)
+    ix_start = c1.date_input("From", pd.Timestamp("2026-07-01"), key="ix_start")
+    ix_end = c2.date_input("To", pd.Timestamp("2026-09-30"), key="ix_end")
+    result = compare(cursor(), hand_c, sf_c, all_metrics, [] if dim == "(total)" else [dim],
+                     str(ix_start), str(ix_end))
+    if result["match"].all():
+        st.success(f"All {len(result)} results match between the hand-written OSI model and the "
+                   "OSI converted from Snowflake.")
+    else:
+        st.error(f"{int((~result['match']).sum())} result(s) differ.")
+    st.dataframe(result.style.format({"hand_written_osi": "{:,.4f}", "converted_from_snowflake": "{:,.4f}",
+                                      "difference": "{:.2e}"}),
+                 use_container_width=True, hide_index=True)
+
+    st.subheader("③ Round trip: Snowflake → OSI → Snowflake")
+    if not ix["round_trip_diff"]:
+        st.success("Lossless: the Snowflake view comes back identical. Snowflake-only details travel "
+                   "inside OSI's nonportable_extensions, which other OSI tools can ignore.")
+    else:
+        for d in ix["round_trip_diff"]:
+            st.warning(d)
+    with st.expander("Round-tripped Snowflake YAML"):
+        st.code(dump(ix["round_trip"]), language="yaml")
+
+    st.subheader("④ Export: hand-written OSI → Snowflake semantic view")
+    st.caption("Publishing the OSI model to Snowflake. Anything Snowflake can't represent is reported.")
+    e1, e2 = st.columns([3, 2])
+    with e1:
+        st.code(dump(ix["snowflake_from_hand"]), language="yaml", height=420)
+        st.download_button("Download Snowflake semantic view YAML", dump(ix["snowflake_from_hand"]),
+                           "retail_semantic_model_snowflake.yaml")
+    with e2:
+        st.markdown("**Conversion notes**")
+        for note in ix["hand_export_notes"]:
+            st.caption(f"• {note}")
+        st.info("To create it in Snowflake:\n\n"
+                "`CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML('RETAIL_DB.PUBLIC', $$<yaml>$$);`\n\n"
+                "Not tested against a live Snowflake account in this POC.")

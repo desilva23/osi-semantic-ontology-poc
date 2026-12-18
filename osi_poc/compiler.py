@@ -9,6 +9,7 @@ an LLM drive this compiler.
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -48,8 +49,11 @@ class CompiledQuery:
 
 
 class Compiler:
-    def __init__(self, model: SemanticModel):
+    def __init__(self, model: SemanticModel, source_resolver: Callable[[str], str] | None = None):
+        """source_resolver maps a model's source (e.g. RETAIL_DB.PUBLIC.ORDERS) to a table the
+        connected database has, so a model written for Snowflake can run on the local DuckDB."""
         self.model = model
+        self.resolve = source_resolver or (lambda source: source)
         self._adj: dict[str, list[tuple[str, list[str], list[str]]]] = {}
         self._many_to_one: dict[str, set[str]] = {}  # a -> {b}: each a row has at most one b row
         for r in model.relationships:
@@ -164,7 +168,7 @@ class Compiler:
         for ds_name in used:
             ds = self.model.datasets[ds_name]
             cols = ",\n        ".join(f'{f.sql} AS "{f.name}"' for f in ds.fields.values())
-            ctes.append(f'"ds_{ds_name}" AS (\n    SELECT\n        {cols}\n    FROM {ds.source}\n)')
+            ctes.append(f'"ds_{ds_name}" AS (\n    SELECT\n        {cols}\n    FROM {self.resolve(ds.source)}\n)')
 
         select, group, columns = [], [], []
         for f in dims:
