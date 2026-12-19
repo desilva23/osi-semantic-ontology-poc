@@ -29,6 +29,7 @@ except Exception:  # noqa: BLE001 - no secrets file configured
 
 from osi_poc.agent import GovernedAgent  # noqa: E402
 from osi_poc.compiler import GRAINS, Compiler, Query, QueryError, execute  # noqa: E402
+from osi_poc.dbt_metricflow import osi_to_dbt  # noqa: E402
 from osi_poc.interchange import compare, compilers, dump, load_all, local_replica  # noqa: E402
 from osi_poc.llm import is_configured, model_name  # noqa: E402
 from osi_poc.model import SemanticModel  # noqa: E402
@@ -100,7 +101,7 @@ with st.sidebar:
     st.caption("Data is synthetic. Today's date drives 'last quarter' style questions.")
 
 tabs = st.tabs(["Overview", "1 · OSI Semantic Model", "2 · Ontology", "3 · Metric Explorer",
-                "4 · Ask the Agent", "5 · Naive vs Governed", "6 · Snowflake ↔ OSI"])
+                "4 · Ask the Agent", "5 · Naive vs Governed", "6 · Snowflake ↔ OSI", "7 · Snowflake → OSI → dbt"])
 
 # ---------------------------------------------------------------- overview
 with tabs[0]:
@@ -117,7 +118,8 @@ definitions. Three consumers read it:
     c2.info("**Ontology / knowledge graph**\n\nThe same file becomes RDF/OWL: concepts, relationships, rules and a business glossary you can query with SPARQL.")
     c3.info("**AI agent (Groq)**\n\nAn LLM that can only answer through the semantic layer, so every number uses the governed definition.")
     st.markdown("**Interchange (tab 6).** A second model, written as a **Snowflake semantic view**, is "
-                "converted to OSI and back. Both models give identical numbers, and the round trip is lossless.")
+                "converted to OSI and back. Both models give identical numbers, and the round trip is lossless. "
+                "**Tab 7** goes one tool further: Snowflake → OSI → **dbt MetricFlow**, checked with the real dbt.")
     st.markdown("""
 ```
 retail.osi.yaml  ──►  validate  ──►  SQL compiler  ──►  DuckDB
@@ -422,3 +424,87 @@ with tabs[6]:
         st.info("To create it in Snowflake:\n\n"
                 "`CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML('RETAIL_DB.PUBLIC', $$<yaml>$$);`\n\n"
                 "Not tested against a live Snowflake account in this POC.")
+
+# ------------------------------------------------------- Snowflake -> OSI -> dbt
+with tabs[7]:
+    import io
+    import json
+    import zipfile
+
+    st.header("From one semantic model to another: Snowflake → OSI → dbt MetricFlow")
+    st.caption("A Snowflake semantic view is converted to OSI, and OSI is converted to a dbt project with a "
+               "MetricFlow semantic layer. The dbt project was then built and queried with the real dbt.")
+    ix7 = load_all()
+    dbt_project = osi_to_dbt(ix7["osi_from_snowflake"])
+    evidence_path = ROOT / "semantic" / "dbt_metricflow_verification.json"
+    evidence = json.loads(evidence_path.read_text()) if evidence_path.exists() else None
+
+    st.markdown("""
+| ① Snowflake semantic view | → | ② OSI (open standard) | → | ③ dbt MetricFlow |
+|:--:|:--:|:--:|:--:|:--:|
+| `tables`, `facts`, `metrics` | | `datasets`, `fields`, `metrics` | | `models`, `semantic_model`, `metrics` |
+""")
+    sf_n = sum(len(t.get("metrics") or []) for t in ix7["snowflake"]["tables"]) + len(ix7["snowflake"].get("metrics") or [])
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Metrics carried across", f"{len(dbt_project.metrics)} / {sf_n}")
+    if evidence:
+        values = [c for chk in evidence["checks"] for c in chk["comparisons"]]
+        k2.metric("dbt build + mf validate", "Pass" if evidence["dbt_build"] == "PASS" else "Fail")
+        k3.metric(f"Numbers matching OSI (of {len(values)})", sum(c["match"] for c in values))
+        k4.metric("dbt version used", evidence["versions"]["dbt"])
+    if evidence and evidence["all_match"]:
+        st.success(f"Every metric computed by the real dbt MetricFlow ({evidence['versions']['dbt']}, "
+                   f"MetricFlow {evidence['versions']['metricflow']}) equals the OSI result, across "
+                   f"{len(evidence['checks'])} breakdowns. Checked {evidence['generated_at'][:10]}.")
+
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.markdown("**① Snowflake semantic view**")
+        st.code(dump(ix7["snowflake"]), language="yaml", height=480)
+    with c2:
+        st.markdown("**② OSI model**")
+        st.code(dump(ix7["osi_from_snowflake"]), language="yaml", height=480)
+    with c3:
+        st.markdown("**③ dbt project**")
+        order = ["models/marts/_semantic_models.yml", "models/marts/_metrics.yml",
+                 "models/marts/orders_enriched.sql"]
+        files = order + sorted(f for f in dbt_project.files if f not in order)
+        chosen = st.selectbox("File", files, label_visibility="collapsed")
+        lang = "sql" if chosen.endswith(".sql") else "yaml" if chosen.endswith(".yml") else "markdown"
+        st.code(dbt_project.files[chosen], language=lang, height=430)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for rel, content in dbt_project.files.items():
+                zf.writestr(f"retail_semantic_layer/{rel}", content)
+        st.download_button("Download dbt project (.zip)", buf.getvalue(), "retail_semantic_layer.zip")
+
+    st.subheader("What had to change on the way")
+    st.dataframe(pd.DataFrame([
+        ("Table with base_table", "dataset with source", "dbt source + staging model (stg_*)"),
+        ("dimension / time_dimension", "field (is_time)", "column with dimension: categorical / time"),
+        ("primary key, relationship", "primary_key, relationship", "column with entity: primary / foreign"),
+        ("Metric spanning tables, e.g. SUM(orders.x * fx_rates.rate) where NOT customers.is_test",
+         "model-level metric (any datasets)",
+         "MetricFlow aggregates one model at a time → generated orders_enriched model joins in "
+         "customers.is_test and fx_rates.usd_rate; the metric becomes a simple metric on it"),
+        ("Derived metric orders.net_revenue / orders.order_count", "inlined expression",
+         "ratio metric (numerator / denominator) reusing the simple metrics"),
+        ("private_access metric", "hidden metric", "metric with config.meta.hidden"),
+        ("synonyms", "ai_context.synonyms", "config.meta.synonyms"),
+    ], columns=["Snowflake", "OSI", "dbt MetricFlow"]), use_container_width=True, hide_index=True)
+    for note in dbt_project.notes:
+        st.caption(f"• {note}")
+
+    if evidence:
+        st.subheader("Proof: real dbt MetricFlow vs OSI")
+        st.caption("From scripts/verify_dbt_metricflow.py, which runs `dbt build`, `mf validate-configs` and "
+                   "`mf query` for every metric. dbt itself is not installed in this hosted app, so the "
+                   "saved results are shown.")
+        pick = st.selectbox("Breakdown", [c["check"] for c in evidence["checks"]], key="dbt_check")
+        chk = next(c for c in evidence["checks"] if c["check"] == pick)
+        st.code("mf query --metrics " + ",".join(sorted({c["metric"] for c in chk["comparisons"]}))
+                + (f" --group-by {','.join(chk['group_by'])}" if chk["group_by"] else "")
+                + (f" --start-time {chk['start']} --end-time {chk['end']}" if chk["start"] else ""), language="bash")
+        df = pd.DataFrame(chk["comparisons"]).rename(columns={"osi": "OSI result", "metricflow": "dbt MetricFlow result"})
+        st.dataframe(df.style.format({"OSI result": "{:,.4f}", "dbt MetricFlow result": "{:,.4f}"}),
+                     use_container_width=True, hide_index=True)

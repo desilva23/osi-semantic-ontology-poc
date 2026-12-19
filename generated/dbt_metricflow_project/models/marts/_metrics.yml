@@ -1,0 +1,28 @@
+version: 2
+metrics:
+- name: average_order_value
+  label: average_order_value
+  description: Net revenue divided by completed orders.
+  type: ratio
+  numerator: net_revenue
+  denominator: order_count
+  config:
+    meta:
+      synonyms:
+      - AOV
+      - basket size
+      - average basket
+      - average ticket
+- name: return_rate
+  label: return_rate
+  description: Share of fulfilled orders (completed + returned) that were returned. Cancelled orders are
+    excluded.
+  type: ratio
+  numerator: returned_orders
+  denominator: fulfilled_orders
+  config:
+    meta:
+      synonyms:
+      - returns
+      - refund rate
+      - return percentage

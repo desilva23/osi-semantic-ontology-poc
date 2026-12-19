@@ -1,0 +1,10 @@
+retail_semantic_layer:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: '{{ env_var(''DBT_DUCKDB_PATH'', ''semantic_layer.duckdb'') }}'
+      attach:
+      - path: '{{ env_var(''RETAIL_RAW_DB'', ''retail.duckdb'') }}'
+        alias: raw
+        read_only: true

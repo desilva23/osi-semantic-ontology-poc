@@ -1,0 +1,22 @@
+version: 2
+sources:
+- name: raw
+  database: '{{ var(''source_database'', ''RETAIL_DB'') }}'
+  schema: '{{ var(''source_schema'', ''PUBLIC'') }}'
+  quoting:
+    database: false
+    schema: false
+    identifier: false
+  tables:
+  - name: customers
+    identifier: CUSTOMERS
+    description: One row per customer account, including internal QA test accounts.
+  - name: products
+    identifier: PRODUCTS
+    description: Product catalogue.
+  - name: orders
+    identifier: ORDERS
+    description: One row per order. Amounts are in the order's local currency.
+  - name: fx_rates
+    identifier: FX_RATES
+    description: Conversion rate from each currency to USD.

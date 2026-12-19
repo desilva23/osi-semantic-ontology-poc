@@ -1,0 +1,253 @@
+version: 2
+models:
+- name: stg_customers
+  description: One row per customer account, including internal QA test accounts.
+  semantic_model:
+    enabled: true
+    name: customers
+  agg_time_dimension: signup_date
+  columns:
+  - name: customer_id
+    description: Unique customer identifier.
+    entity:
+      type: primary
+      name: customers
+  - name: customer_name
+    description: Customer display name.
+    dimension:
+      type: categorical
+    config:
+      meta:
+        synonyms:
+        - name
+        - client name
+  - name: region
+    description: Sales region of the customer (Americas, EMEA, APAC).
+    dimension:
+      type: categorical
+    config:
+      meta:
+        synonyms:
+        - geography
+        - market
+        - territory
+        - geo
+  - name: segment
+    description: Customer segment (Consumer, SMB, Enterprise).
+    dimension:
+      type: categorical
+    config:
+      meta:
+        synonyms:
+        - customer type
+        - tier
+  - name: is_test
+    description: True for internal QA test accounts.
+    dimension:
+      type: categorical
+    config:
+      meta:
+        synonyms:
+        - test account
+        - QA account
+        - internal account
+  - name: signup_date
+    description: Date the customer account was created.
+    granularity: day
+    dimension:
+      type: time
+- name: stg_products
+  description: Product catalogue.
+  semantic_model:
+    enabled: true
+    name: products
+  columns:
+  - name: product_id
+    description: Unique product identifier.
+    entity:
+      type: primary
+      name: products
+  - name: product_name
+    description: Product display name.
+    dimension:
+      type: categorical
+    config:
+      meta:
+        synonyms:
+        - product
+        - item name
+  - name: category
+    description: Product category (Electronics, Home, Apparel, Grocery).
+    dimension:
+      type: categorical
+    config:
+      meta:
+        synonyms:
+        - product category
+        - department
+        - product line
+- name: orders_enriched
+  description: One row per order. Amounts are in the order's local currency.
+  semantic_model:
+    enabled: true
+    name: orders
+  agg_time_dimension: order_date
+  columns:
+  - name: order_id
+    description: Unique order identifier.
+    entity:
+      type: primary
+      name: orders
+  - name: customer_id
+    description: Customer who placed the order.
+    entity:
+      type: foreign
+      name: customers
+  - name: product_id
+    description: Product ordered.
+    entity:
+      type: foreign
+      name: products
+  - name: status
+    description: Order lifecycle status (completed, returned, cancelled).
+    dimension:
+      type: categorical
+    config:
+      meta:
+        synonyms:
+        - order status
+        - state
+  - name: channel
+    description: Sales channel (web, mobile, store).
+    dimension:
+      type: categorical
+    config:
+      meta:
+        synonyms:
+        - sales channel
+        - platform
+        - touchpoint
+  - name: currency
+    description: ISO currency code of the order amounts.
+    entity:
+      type: foreign
+      name: fx_rates
+  - name: is_completed
+    description: True when the order was fulfilled and not returned.
+    dimension:
+      type: categorical
+  - name: is_returned
+    description: True when the order was returned.
+    dimension:
+      type: categorical
+  - name: order_date
+    description: Date the order was placed.
+    granularity: day
+    dimension:
+      type: time
+    config:
+      meta:
+        synonyms:
+        - date
+        - purchase date
+        - sale date
+        - when
+  metrics:
+  - name: net_revenue
+    type: simple
+    agg: sum
+    expr: CASE WHEN NOT customers_is_test THEN recognized_amount * fx_rates_usd_rate ELSE 0 END
+    label: net_revenue
+    description: Revenue in USD from completed orders, after discounts, excluding returned and cancelled
+      orders and internal test accounts.
+    config:
+      meta:
+        synonyms:
+        - revenue
+        - sales
+        - net sales
+        - turnover
+        - income
+        - top line
+  - name: gross_bookings
+    type: simple
+    agg: sum
+    expr: CASE WHEN NOT customers_is_test AND status <> 'cancelled' THEN gross_amount * fx_rates_usd_rate
+      ELSE 0 END
+    label: gross_bookings
+    description: Order value in USD before discounts and returns, excluding cancelled orders and test
+      accounts.
+    config:
+      meta:
+        synonyms:
+        - bookings
+        - GMV
+        - gross merchandise value
+        - gross sales
+  - name: order_count
+    type: simple
+    agg: count_distinct
+    expr: CASE WHEN NOT customers_is_test AND is_completed THEN order_id END
+    label: order_count
+    description: Number of completed orders from real customers.
+    config:
+      meta:
+        synonyms:
+        - orders
+        - number of orders
+        - order volume
+        - transactions
+  - name: active_customers
+    type: simple
+    agg: count_distinct
+    expr: CASE WHEN NOT customers_is_test AND is_completed THEN customer_id END
+    label: active_customers
+    description: Distinct real customers with at least one completed order in the period.
+    config:
+      meta:
+        synonyms:
+        - buyers
+        - purchasing customers
+        - customer count
+        - unique customers
+  - name: units_sold
+    type: simple
+    agg: sum
+    expr: CASE WHEN NOT customers_is_test AND is_completed THEN quantity ELSE 0 END
+    label: units_sold
+    description: Units on completed orders from real customers.
+    config:
+      meta:
+        synonyms:
+        - units
+        - quantity sold
+        - volume
+  - name: returned_orders
+    type: simple
+    agg: count_distinct
+    expr: CASE WHEN NOT customers_is_test AND is_returned THEN order_id END
+    label: returned_orders
+    description: Returned orders from real customers (building block for return_rate).
+    config:
+      meta:
+        hidden: true
+  - name: fulfilled_orders
+    type: simple
+    agg: count_distinct
+    expr: CASE WHEN NOT customers_is_test AND status IN ('completed', 'returned') THEN order_id END
+    label: fulfilled_orders
+    description: Completed plus returned orders from real customers (building block for return_rate).
+    config:
+      meta:
+        hidden: true
+- name: stg_fx_rates
+  description: Conversion rate from each currency to USD.
+  semantic_model:
+    enabled: true
+    name: fx_rates
+  columns:
+  - name: currency
+    description: ISO currency code.
+    entity:
+      type: primary
+      name: fx_rates

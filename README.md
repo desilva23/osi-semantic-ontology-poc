@@ -18,6 +18,49 @@ metrics, synonyms and AI context). It is now incubating at Apache as **Apache Os
 | **4 · Ask the Agent** | A Groq LLM that can only answer through the semantic layer, with every tool call and generated SQL shown. |
 | **5 · Naive vs Governed** | The same LLM writing raw text-to-SQL vs answering through OSI, side by side. |
 | **6 · Snowflake ↔ OSI** | A second model, written as a **Snowflake semantic view**, converted to OSI: the converted model is valid, all 7 metrics give identical numbers to the hand-written OSI model, Snowflake → OSI → Snowflake comes back with 0 differences, and the OSI model exports to Snowflake with every lossy point reported. |
+| **7 · Snowflake → OSI → dbt** | **One semantic model to another:** the Snowflake semantic view becomes a dbt MetricFlow project via OSI, and the real dbt computes the same numbers (112/112). |
+
+## From one semantic model to another: Snowflake → OSI → dbt MetricFlow
+
+Tab 7 takes the Snowflake semantic view, converts it to OSI, and converts the OSI model into a
+**dbt project with a MetricFlow semantic layer** (dbt 1.12 "latest" spec), with
+`osi_poc/dbt_metricflow.py`.
+
+The generated project is committed in `generated/dbt_metricflow_project/`. It was built and
+queried with the **real dbt-core 1.12.8 + MetricFlow 0.16.0** on DuckDB:
+
+* `dbt build`: 6 models, all pass
+* `mf validate-configs`: 0 errors, 0 warnings
+* `mf query`: all 7 metrics × 4 breakdowns, **112 / 112 values equal the OSI results**
+
+The evidence is in `semantic/dbt_metricflow_verification.json`. To rerun it:
+
+```bash
+uv venv /tmp/dbtenv --python 3.12
+```
+
+```bash
+uv pip install "dbt-metricflow[dbt-duckdb]" --python /tmp/dbtenv/bin/python
+```
+
+```bash
+DBT_BIN=/tmp/dbtenv/bin uv run python scripts/verify_dbt_metricflow.py
+```
+
+What the conversion has to solve: a MetricFlow metric aggregates columns of **one** model, but
+revenue uses `orders`, `fx_rates` and `customers`. The official Ossie dbt converter drops such
+metrics. This one generates an `orders_enriched` dbt model that joins in exactly the columns the
+metrics need (many-to-one only, so no double counting) and defines the metrics on it. Metrics
+that combine aggregates become MetricFlow **ratio** metrics that reuse the simple ones.
+
+| Snowflake | OSI | dbt MetricFlow |
+|---|---|---|
+| table + `base_table` | dataset + `source` | source + `stg_*` model |
+| dimension / time_dimension | field (`is_time`) | column `dimension: categorical / time` |
+| primary key, relationship | `primary_key`, relationship | column `entity: primary / foreign` |
+| metric across tables | model-level metric | simple metric on generated `orders_enriched` |
+| derived `a / b` metric | inlined expression | `ratio` metric |
+| synonyms | `ai_context.synonyms` | `config.meta.synonyms` |
 
 ## Interchange: two semantic models
 
@@ -126,7 +169,9 @@ uv run pytest
 5. **Interchange (1 min).** Tab 6: the Snowflake team's semantic view converts to OSI and gives
    identical numbers (7/7), and converts back with 0 differences. Point out the derived metrics
    that had to be inlined and the details carried in `nonportable_extensions`.
-6. **Close (30s).** "Because OSI is an open standard, definitions move between Snowflake, dbt,
+6. **Snowflake → OSI → dbt (1 min).** Tab 7: three files side by side. Show `orders_enriched.sql`
+   (why MetricFlow needs it) and the 112/112 proof from the real dbt run.
+7. **Close (30s).** "Because OSI is an open standard, definitions move between Snowflake, dbt,
    Salesforce/Tableau and others instead of being rebuilt in each one."
 
 ## Notes and limits

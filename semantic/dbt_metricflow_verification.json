@@ -1,0 +1,847 @@
+{
+  "generated_at": "2026-12-19T15:12:20+00:00",
+  "chain": "Snowflake semantic view -> OSI -> dbt MetricFlow",
+  "versions": {
+    "dbt": "1.12.8",
+    "metricflow": "0.16.0"
+  },
+  "dbt_build": "PASS",
+  "mf_validate_configs": "PASS (0 errors, 0 warnings)",
+  "all_match": true,
+  "checks": [
+    {
+      "check": "Q3 2026 total",
+      "group_by": [],
+      "start": "2026-07-01",
+      "end": "2026-09-30",
+      "rows_osi": 1,
+      "rows_metricflow": 1,
+      "all_match": true,
+      "comparisons": [
+        {
+          "breakdown": "total",
+          "metric": "net_revenue",
+          "osi": 521030.03962,
+          "metricflow": 521030.03962,
+          "match": true
+        },
+        {
+          "breakdown": "total",
+          "metric": "gross_bookings",
+          "osi": 633285.94934,
+          "metricflow": 633285.94934,
+          "match": true
+        },
+        {
+          "breakdown": "total",
+          "metric": "order_count",
+          "osi": 1415.0,
+          "metricflow": 1415.0,
+          "match": true
+        },
+        {
+          "breakdown": "total",
+          "metric": "active_customers",
+          "osi": 471.0,
+          "metricflow": 471.0,
+          "match": true
+        },
+        {
+          "breakdown": "total",
+          "metric": "average_order_value",
+          "osi": 368.2191092720848,
+          "metricflow": 368.2191092720848,
+          "match": true
+        },
+        {
+          "breakdown": "total",
+          "metric": "return_rate",
+          "osi": 0.13929440389294404,
+          "metricflow": 0.13929440389294404,
+          "match": true
+        },
+        {
+          "breakdown": "total",
+          "metric": "units_sold",
+          "osi": 2256.0,
+          "metricflow": 2256.0,
+          "match": true
+        }
+      ]
+    },
+    {
+      "check": "2026 by region",
+      "group_by": [
+        "customers__region"
+      ],
+      "start": "2026-01-01",
+      "end": "2026-12-31",
+      "rows_osi": 3,
+      "rows_metricflow": 3,
+      "all_match": true,
+      "comparisons": [
+        {
+          "breakdown": "APAC",
+          "metric": "net_revenue",
+          "osi": 449544.11664,
+          "metricflow": 449544.11664,
+          "match": true
+        },
+        {
+          "breakdown": "APAC",
+          "metric": "gross_bookings",
+          "osi": 529093.74912,
+          "metricflow": 529093.74912,
+          "match": true
+        },
+        {
+          "breakdown": "APAC",
+          "metric": "order_count",
+          "osi": 1257.0,
+          "metricflow": 1257.0,
+          "match": true
+        },
+        {
+          "breakdown": "APAC",
+          "metric": "active_customers",
+          "osi": 120.0,
+          "metricflow": 120.0,
+          "match": true
+        },
+        {
+          "breakdown": "APAC",
+          "metric": "average_order_value",
+          "osi": 357.632551026253,
+          "metricflow": 357.632551026253,
+          "match": true
+        },
+        {
+          "breakdown": "APAC",
+          "metric": "return_rate",
+          "osi": 0.11974789915966387,
+          "metricflow": 0.11974789915966387,
+          "match": true
+        },
+        {
+          "breakdown": "APAC",
+          "metric": "units_sold",
+          "osi": 2023.0,
+          "metricflow": 2023.0,
+          "match": true
+        },
+        {
+          "breakdown": "Americas",
+          "metric": "net_revenue",
+          "osi": 783046.9,
+          "metricflow": 783046.9,
+          "match": true
+        },
+        {
+          "breakdown": "Americas",
+          "metric": "gross_bookings",
+          "osi": 954255.2,
+          "metricflow": 954255.2,
+          "match": true
+        },
+        {
+          "breakdown": "Americas",
+          "metric": "order_count",
+          "osi": 2088.0,
+          "metricflow": 2088.0,
+          "match": true
+        },
+        {
+          "breakdown": "Americas",
+          "metric": "active_customers",
+          "osi": 195.0,
+          "metricflow": 195.0,
+          "match": true
+        },
+        {
+          "breakdown": "Americas",
+          "metric": "average_order_value",
+          "osi": 375.02246168582377,
+          "metricflow": 375.02246168582377,
+          "match": true
+        },
+        {
+          "breakdown": "Americas",
+          "metric": "return_rate",
+          "osi": 0.13468711147948612,
+          "metricflow": 0.13468711147948612,
+          "match": true
+        },
+        {
+          "breakdown": "Americas",
+          "metric": "units_sold",
+          "osi": 3318.0,
+          "metricflow": 3318.0,
+          "match": true
+        },
+        {
+          "breakdown": "EMEA",
+          "metric": "net_revenue",
+          "osi": 722095.9834,
+          "metricflow": 722095.9834,
+          "match": true
+        },
+        {
+          "breakdown": "EMEA",
+          "metric": "gross_bookings",
+          "osi": 851922.7172,
+          "metricflow": 851922.7172,
+          "match": true
+        },
+        {
+          "breakdown": "EMEA",
+          "metric": "order_count",
+          "osi": 1907.0,
+          "metricflow": 1907.0,
+          "match": true
+        },
+        {
+          "breakdown": "EMEA",
+          "metric": "active_customers",
+          "osi": 185.0,
+          "metricflow": 185.0,
+          "match": true
+        },
+        {
+          "breakdown": "EMEA",
+          "metric": "average_order_value",
+          "osi": 378.6554711064499,
+          "metricflow": 378.6554711064499,
+          "match": true
+        },
+        {
+          "breakdown": "EMEA",
+          "metric": "return_rate",
+          "osi": 0.13278763074124603,
+          "metricflow": 0.13278763074124603,
+          "match": true
+        },
+        {
+          "breakdown": "EMEA",
+          "metric": "units_sold",
+          "osi": 3091.0,
+          "metricflow": 3091.0,
+          "match": true
+        }
+      ]
+    },
+    {
+      "check": "2026 by product category",
+      "group_by": [
+        "products__category"
+      ],
+      "start": "2026-01-01",
+      "end": "2026-12-31",
+      "rows_osi": 4,
+      "rows_metricflow": 4,
+      "all_match": true,
+      "comparisons": [
+        {
+          "breakdown": "Apparel",
+          "metric": "net_revenue",
+          "osi": 202302.20066,
+          "metricflow": 202302.20066,
+          "match": true
+        },
+        {
+          "breakdown": "Apparel",
+          "metric": "gross_bookings",
+          "osi": 242492.71526,
+          "metricflow": 242492.71526,
+          "match": true
+        },
+        {
+          "breakdown": "Apparel",
+          "metric": "order_count",
+          "osi": 1317.0,
+          "metricflow": 1317.0,
+          "match": true
+        },
+        {
+          "breakdown": "Apparel",
+          "metric": "active_customers",
+          "osi": 459.0,
+          "metricflow": 459.0,
+          "match": true
+        },
+        {
+          "breakdown": "Apparel",
+          "metric": "average_order_value",
+          "osi": 153.60835281700835,
+          "metricflow": 153.60835281700835,
+          "match": true
+        },
+        {
+          "breakdown": "Apparel",
+          "metric": "return_rate",
+          "osi": 0.12433510638297872,
+          "metricflow": 0.12433510638297872,
+          "match": true
+        },
+        {
+          "breakdown": "Apparel",
+          "metric": "units_sold",
+          "osi": 2094.0,
+          "metricflow": 2094.0,
+          "match": true
+        },
+        {
+          "breakdown": "Electronic",
+          "metric": "net_revenue",
+          "osi": 1321756.77678,
+          "metricflow": 1321756.77678,
+          "match": true
+        },
+        {
+          "breakdown": "Electronic",
+          "metric": "gross_bookings",
+          "osi": 1554819.17906,
+          "metricflow": 1554819.17906,
+          "match": true
+        },
+        {
+          "breakdown": "Electronic",
+          "metric": "order_count",
+          "osi": 1376.0,
+          "metricflow": 1376.0,
+          "match": true
+        },
+        {
+          "breakdown": "Electronic",
+          "metric": "active_customers",
+          "osi": 471.0,
+          "metricflow": 471.0,
+          "match": true
+        },
+        {
+          "breakdown": "Electronic",
+          "metric": "average_order_value",
+          "osi": 960.5790528924418,
+          "metricflow": 960.5790528924418,
+          "match": true
+        },
+        {
+          "breakdown": "Electronic",
+          "metric": "return_rate",
+          "osi": 0.10938511326860842,
+          "metricflow": 0.10938511326860842,
+          "match": true
+        },
+        {
+          "breakdown": "Electronic",
+          "metric": "units_sold",
+          "osi": 2241.0,
+          "metricflow": 2241.0,
+          "match": true
+        },
+        {
+          "breakdown": "Grocery",
+          "metric": "net_revenue",
+          "osi": 67176.51806,
+          "metricflow": 67176.51806,
+          "match": true
+        },
+        {
+          "breakdown": "Grocery",
+          "metric": "gross_bookings",
+          "osi": 81442.9196,
+          "metricflow": 81442.9196,
+          "match": true
+        },
+        {
+          "breakdown": "Grocery",
+          "metric": "order_count",
+          "osi": 1347.0,
+          "metricflow": 1347.0,
+          "match": true
+        },
+        {
+          "breakdown": "Grocery",
+          "metric": "active_customers",
+          "osi": 464.0,
+          "metricflow": 464.0,
+          "match": true
+        },
+        {
+          "breakdown": "Grocery",
+          "metric": "average_order_value",
+          "osi": 49.871208656273204,
+          "metricflow": 49.871208656273204,
+          "match": true
+        },
+        {
+          "breakdown": "Grocery",
+          "metric": "return_rate",
+          "osi": 0.13096774193548388,
+          "metricflow": 0.13096774193548388,
+          "match": true
+        },
+        {
+          "breakdown": "Grocery",
+          "metric": "units_sold",
+          "osi": 2191.0,
+          "metricflow": 2191.0,
+          "match": true
+        },
+        {
+          "breakdown": "Home",
+          "metric": "net_revenue",
+          "osi": 363451.50454,
+          "metricflow": 363451.50454,
+          "match": true
+        },
+        {
+          "breakdown": "Home",
+          "metric": "gross_bookings",
+          "osi": 456516.8524,
+          "metricflow": 456516.8524,
+          "match": true
+        },
+        {
+          "breakdown": "Home",
+          "metric": "order_count",
+          "osi": 1212.0,
+          "metricflow": 1212.0,
+          "match": true
+        },
+        {
+          "breakdown": "Home",
+          "metric": "active_customers",
+          "osi": 454.0,
+          "metricflow": 454.0,
+          "match": true
+        },
+        {
+          "breakdown": "Home",
+          "metric": "average_order_value",
+          "osi": 299.87747899339934,
+          "metricflow": 299.87747899339934,
+          "match": true
+        },
+        {
+          "breakdown": "Home",
+          "metric": "return_rate",
+          "osi": 0.1589174184594032,
+          "metricflow": 0.1589174184594032,
+          "match": true
+        },
+        {
+          "breakdown": "Home",
+          "metric": "units_sold",
+          "osi": 1906.0,
+          "metricflow": 1906.0,
+          "match": true
+        }
+      ]
+    },
+    {
+      "check": "All time by quarter",
+      "group_by": [
+        "metric_time__quarter"
+      ],
+      "start": null,
+      "end": null,
+      "rows_osi": 8,
+      "rows_metricflow": 8,
+      "all_match": true,
+      "comparisons": [
+        {
+          "breakdown": "2025-01-01",
+          "metric": "net_revenue",
+          "osi": 256133.13202,
+          "metricflow": 256133.13202,
+          "match": true
+        },
+        {
+          "breakdown": "2025-01-01",
+          "metric": "gross_bookings",
+          "osi": 296588.81426,
+          "metricflow": 296588.81426,
+          "match": true
+        },
+        {
+          "breakdown": "2025-01-01",
+          "metric": "order_count",
+          "osi": 695.0,
+          "metricflow": 695.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-01-01",
+          "metric": "active_customers",
+          "osi": 375.0,
+          "metricflow": 375.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-01-01",
+          "metric": "average_order_value",
+          "osi": 368.53688060431654,
+          "metricflow": 368.53688060431654,
+          "match": true
+        },
+        {
+          "breakdown": "2025-01-01",
+          "metric": "return_rate",
+          "osi": 0.1123882503192848,
+          "metricflow": 0.1123882503192848,
+          "match": true
+        },
+        {
+          "breakdown": "2025-01-01",
+          "metric": "units_sold",
+          "osi": 1116.0,
+          "metricflow": 1116.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-04-01",
+          "metric": "net_revenue",
+          "osi": 363808.97156,
+          "metricflow": 363808.97156,
+          "match": true
+        },
+        {
+          "breakdown": "2025-04-01",
+          "metric": "gross_bookings",
+          "osi": 423990.08628,
+          "metricflow": 423990.08628,
+          "match": true
+        },
+        {
+          "breakdown": "2025-04-01",
+          "metric": "order_count",
+          "osi": 948.0,
+          "metricflow": 948.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-04-01",
+          "metric": "active_customers",
+          "osi": 421.0,
+          "metricflow": 421.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-04-01",
+          "metric": "average_order_value",
+          "osi": 383.7647379324894,
+          "metricflow": 383.7647379324894,
+          "match": true
+        },
+        {
+          "breakdown": "2025-04-01",
+          "metric": "return_rate",
+          "osi": 0.12384473197781885,
+          "metricflow": 0.12384473197781885,
+          "match": true
+        },
+        {
+          "breakdown": "2025-04-01",
+          "metric": "units_sold",
+          "osi": 1512.0,
+          "metricflow": 1512.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-07-01",
+          "metric": "net_revenue",
+          "osi": 388456.36472,
+          "metricflow": 388456.36472,
+          "match": true
+        },
+        {
+          "breakdown": "2025-07-01",
+          "metric": "gross_bookings",
+          "osi": 466655.39614,
+          "metricflow": 466655.39614,
+          "match": true
+        },
+        {
+          "breakdown": "2025-07-01",
+          "metric": "order_count",
+          "osi": 1104.0,
+          "metricflow": 1104.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-07-01",
+          "metric": "active_customers",
+          "osi": 440.0,
+          "metricflow": 440.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-07-01",
+          "metric": "average_order_value",
+          "osi": 351.8626492028986,
+          "metricflow": 351.8626492028986,
+          "match": true
+        },
+        {
+          "breakdown": "2025-07-01",
+          "metric": "return_rate",
+          "osi": 0.12796208530805686,
+          "metricflow": 0.12796208530805686,
+          "match": true
+        },
+        {
+          "breakdown": "2025-07-01",
+          "metric": "units_sold",
+          "osi": 1738.0,
+          "metricflow": 1738.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-10-01",
+          "metric": "net_revenue",
+          "osi": 455075.9055,
+          "metricflow": 455075.9055,
+          "match": true
+        },
+        {
+          "breakdown": "2025-10-01",
+          "metric": "gross_bookings",
+          "osi": 545157.99062,
+          "metricflow": 545157.99062,
+          "match": true
+        },
+        {
+          "breakdown": "2025-10-01",
+          "metric": "order_count",
+          "osi": 1233.0,
+          "metricflow": 1233.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-10-01",
+          "metric": "active_customers",
+          "osi": 454.0,
+          "metricflow": 454.0,
+          "match": true
+        },
+        {
+          "breakdown": "2025-10-01",
+          "metric": "average_order_value",
+          "osi": 369.08021532846715,
+          "metricflow": 369.08021532846715,
+          "match": true
+        },
+        {
+          "breakdown": "2025-10-01",
+          "metric": "return_rate",
+          "osi": 0.10652173913043478,
+          "metricflow": 0.10652173913043478,
+          "match": true
+        },
+        {
+          "breakdown": "2025-10-01",
+          "metric": "units_sold",
+          "osi": 2012.0,
+          "metricflow": 2012.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-01-01",
+          "metric": "net_revenue",
+          "osi": 486902.75322,
+          "metricflow": 486902.75322,
+          "match": true
+        },
+        {
+          "breakdown": "2026-01-01",
+          "metric": "gross_bookings",
+          "osi": 574249.61584,
+          "metricflow": 574249.61584,
+          "match": true
+        },
+        {
+          "breakdown": "2026-01-01",
+          "metric": "order_count",
+          "osi": 1255.0,
+          "metricflow": 1255.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-01-01",
+          "metric": "active_customers",
+          "osi": 467.0,
+          "metricflow": 467.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-01-01",
+          "metric": "average_order_value",
+          "osi": 387.97032129083664,
+          "metricflow": 387.97032129083664,
+          "match": true
+        },
+        {
+          "breakdown": "2026-01-01",
+          "metric": "return_rate",
+          "osi": 0.12053258584442887,
+          "metricflow": 0.12053258584442887,
+          "match": true
+        },
+        {
+          "breakdown": "2026-01-01",
+          "metric": "units_sold",
+          "osi": 2035.0,
+          "metricflow": 2035.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-04-01",
+          "metric": "net_revenue",
+          "osi": 504446.6116,
+          "metricflow": 504446.6116,
+          "match": true
+        },
+        {
+          "breakdown": "2026-04-01",
+          "metric": "gross_bookings",
+          "osi": 598606.42432,
+          "metricflow": 598606.42432,
+          "match": true
+        },
+        {
+          "breakdown": "2026-04-01",
+          "metric": "order_count",
+          "osi": 1393.0,
+          "metricflow": 1393.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-04-01",
+          "metric": "active_customers",
+          "osi": 464.0,
+          "metricflow": 464.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-04-01",
+          "metric": "average_order_value",
+          "osi": 362.1296565685571,
+          "metricflow": 362.1296565685571,
+          "match": true
+        },
+        {
+          "breakdown": "2026-04-01",
+          "metric": "return_rate",
+          "osi": 0.13154613466334164,
+          "metricflow": 0.13154613466334164,
+          "match": true
+        },
+        {
+          "breakdown": "2026-04-01",
+          "metric": "units_sold",
+          "osi": 2207.0,
+          "metricflow": 2207.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-07-01",
+          "metric": "net_revenue",
+          "osi": 521030.03962,
+          "metricflow": 521030.03962,
+          "match": true
+        },
+        {
+          "breakdown": "2026-07-01",
+          "metric": "gross_bookings",
+          "osi": 633285.94934,
+          "metricflow": 633285.94934,
+          "match": true
+        },
+        {
+          "breakdown": "2026-07-01",
+          "metric": "order_count",
+          "osi": 1415.0,
+          "metricflow": 1415.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-07-01",
+          "metric": "active_customers",
+          "osi": 471.0,
+          "metricflow": 471.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-07-01",
+          "metric": "average_order_value",
+          "osi": 368.2191092720848,
+          "metricflow": 368.2191092720848,
+          "match": true
+        },
+        {
+          "breakdown": "2026-07-01",
+          "metric": "return_rate",
+          "osi": 0.13929440389294404,
+          "metricflow": 0.13929440389294404,
+          "match": true
+        },
+        {
+          "breakdown": "2026-07-01",
+          "metric": "units_sold",
+          "osi": 2256.0,
+          "metricflow": 2256.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-10-01",
+          "metric": "net_revenue",
+          "osi": 442307.5956,
+          "metricflow": 442307.5956,
+          "match": true
+        },
+        {
+          "breakdown": "2026-10-01",
+          "metric": "gross_bookings",
+          "osi": 529129.67682,
+          "metricflow": 529129.67682,
+          "match": true
+        },
+        {
+          "breakdown": "2026-10-01",
+          "metric": "order_count",
+          "osi": 1189.0,
+          "metricflow": 1189.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-10-01",
+          "metric": "active_customers",
+          "osi": 461.0,
+          "metricflow": 461.0,
+          "match": true
+        },
+        {
+          "breakdown": "2026-10-01",
+          "metric": "average_order_value",
+          "osi": 371.999659882254,
+          "metricflow": 371.999659882254,
+          "match": true
+        },
+        {
+          "breakdown": "2026-10-01",
+          "metric": "return_rate",
+          "osi": 0.12893772893772895,
+          "metricflow": 0.12893772893772895,
+          "match": true
+        },
+        {
+          "breakdown": "2026-10-01",
+          "metric": "units_sold",
+          "osi": 1934.0,
+          "metricflow": 1934.0,
+          "match": true
+        }
+      ]
+    }
+  ]
+}

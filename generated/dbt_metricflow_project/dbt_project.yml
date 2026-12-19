@@ -1,0 +1,12 @@
+name: retail_semantic_layer
+version: 1.0.0
+config-version: 2
+profile: retail_semantic_layer
+model-paths:
+- models
+models:
+  retail_semantic_layer:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
