@@ -7,22 +7,61 @@ OSI is a vendor-neutral, YAML-based standard for semantic models (datasets, rela
 metrics, synonyms and AI context). It is now incubating at Apache as **Apache Ossie**
 ([github.com/apache/ossie](https://github.com/apache/ossie)).
 
-## What the demo shows
+## The app
 
-| Tab | What it proves |
+A Next.js site with a Python API, deployed together on Vercel. Eight sheets tell the story in
+order; **Demo mode** (top bar) adds presenter notes and ←/→ navigation, and **Show
+construction** reveals the SQL and definitions behind every figure.
+
+| Sheet | What it proves |
 |---|---|
-| **Overview** | Summing the raw `gross_amount` column overstates Q3 revenue about 100×. The governed `net_revenue` gives the right number. |
-| **1 · OSI Semantic Model** | The model file, checked for valid structure and references, with every metric test-compiled against the database. |
-| **2 · Ontology** | The same file turned into an RDF/OWL knowledge graph: business concepts, relationships, rule-defined subclasses (TestCustomer, ReturnedOrder…), what each metric excludes, a synonym glossary and SPARQL. |
-| **3 · Metric Explorer** | Pick metrics and dimensions with no AI; the compiler writes correct SQL from the model. |
-| **4 · Ask the Agent** | A Groq LLM that can only answer through the semantic layer, with every tool call and generated SQL shown. |
-| **5 · Naive vs Governed** | The same LLM writing raw text-to-SQL vs answering through OSI, side by side. |
-| **6 · Snowflake ↔ OSI** | A second model, written as a **Snowflake semantic view**, converted to OSI: the converted model is valid, all 7 metrics give identical numbers to the hand-written OSI model, Snowflake → OSI → Snowflake comes back with 0 differences, and the OSI model exports to Snowflake with every lossy point reported. |
-| **7 · Snowflake → OSI → dbt** | **One semantic model to another:** the Snowflake semantic view becomes a dbt MetricFlow project via OSI, and the real dbt computes the same numbers (112/112). |
+| **01 The problem** | Summing the raw `gross_amount` column overstates Q3 revenue about 109×. The governed `net_revenue` gives the right number. |
+| **02 The OSI model** | The model file, validated, with each definition highlighted in the YAML. |
+| **03 The ontology** | The same file as an RDF/OWL knowledge graph: concepts, relationships, rule-defined subsets (TestCustomer, ReturnedOrder…), what each metric leaves out, a synonym glossary and SPARQL. |
+| **04 Metric explorer** | Pick a metric and a breakdown with no AI; the compiler writes correct SQL from the model. |
+| **05 Ask the agent** | A Groq LLM that can only answer through the semantic layer; each step streams in live. |
+| **06 Naive vs governed** | The same LLM writing raw text-to-SQL vs answering through OSI, with the traps each one handled. |
+| **07 Snowflake ↔ OSI** | A **Snowflake semantic view** converted to OSI: valid, identical numbers (7/7), and a lossless round trip. |
+| **08 Snowflake → OSI → dbt** | **One semantic model to another**: pick a definition and see it in all three formats at once. The real dbt computed the same numbers (112/112). |
+
+```
+src/                 Next.js UI (App Router, TypeScript, Tailwind)
+api/index.py         FastAPI: a thin HTTP layer over osi_poc/ (one Vercel Python function)
+osi_poc/             the tested logic: OSI model, compiler, ontology, agent, converters
+semantic/            the OSI model, the Snowflake semantic view, dbt evidence
+data/                synthetic data generator (the API builds the DuckDB file on first start)
+```
+
+### Run locally
+
+```bash
+uv sync && npm install
+```
+
+```bash
+uv run uvicorn api.index:app --port 8000 --reload
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000. The dev server forwards `/api/*` to port 8000 (set `API_ORIGIN`
+to change it). The AI sheets need `GROQ_API_KEY` in `.env`; everything else works without it.
+
+### Deploy (Vercel)
+
+Import the GitHub repo in Vercel (framework: Next.js) and add `GROQ_API_KEY` (and optionally
+`GROQ_MODEL`) under Settings → Environment Variables. `vercel.json` routes `/api/*` to the
+Python function. Vercel installs the Python packages from `requirements.txt`, kept lean on
+purpose: Python functions are capped at 500 MB, and `.vercelignore` hides `pyproject.toml` so
+the heavier development dependencies are never installed there.
+
+The earlier Streamlit version (`app.py`) still works: `uv run streamlit run app.py`.
 
 ## From one semantic model to another: Snowflake → OSI → dbt MetricFlow
 
-Tab 7 takes the Snowflake semantic view, converts it to OSI, and converts the OSI model into a
+Sheet 08 takes the Snowflake semantic view, converts it to OSI, and converts the OSI model into a
 **dbt project with a MetricFlow semantic layer** (dbt 1.12 "latest" spec), with
 `osi_poc/dbt_metricflow.py`.
 
@@ -120,59 +159,34 @@ The OSI model encodes all of these, so anything that reads it gets them right.
 | Database | DuckDB |
 | Ontology | rdflib (RDF, OWL, SKOS, SPARQL) |
 | LLM | Groq (`openai/gpt-oss-120b` by default; set `GROQ_MODEL` to change) |
-| UI | Streamlit + pyvis |
+| API | FastAPI (Python) |
+| UI | Next.js 16, React Flow, Tailwind |
 
-## Run it
-
-Requires [uv](https://docs.astral.sh/uv/).
-
-```bash
-uv sync
-```
-
-```bash
-uv run python data/generate_data.py
-```
-
-```bash
-cp .env.example .env   # then paste your key from https://console.groq.com/keys
-```
-
-```bash
-uv run streamlit run app.py
-```
-
-Tabs 1 to 3 work without a Groq key.
-
-Other checks:
-
-```bash
-uv run python -m osi_poc.validate
-```
+Checks:
 
 ```bash
 uv run pytest
 ```
 
-## 5-minute demo script
+```bash
+uv run python -m osi_poc.validate
+```
 
-1. **Overview (30s).** "Ask three tools for revenue and you get three answers. Here, summing the
-   raw column is about 100× off: INR amounts, returns, discounts and test accounts are all mixed in."
-2. **OSI model (1 min).** Open `net_revenue` in the YAML: its definition, synonyms and AI context
-   all sit in one vendor-neutral file. Point at the validation banner.
-3. **Ontology (1 min).** The same file as a knowledge graph. Hover over *Net Revenue* and show the red
-   *excludes* edges to TestCustomer, ReturnedOrder and CancelledOrder. Type "GMV" or "geography" in the
-   glossary. Run the *impact analysis* SPARQL: "which metrics break if `orders.status` changes?"
-4. **Naive vs Governed (2 min).** Ask *"What were total sales in Q3 2026?"*. The naive bot usually
-   sums `gross_amount` across currencies. The governed agent resolves "sales" to `net_revenue`
-   through the ontology and explains what it excluded. Expand the tool calls to show the SQL.
-5. **Interchange (1 min).** Tab 6: the Snowflake team's semantic view converts to OSI and gives
-   identical numbers (7/7), and converts back with 0 differences. Point out the derived metrics
-   that had to be inlined and the details carried in `nonportable_extensions`.
-6. **Snowflake → OSI → dbt (1 min).** Tab 7: three files side by side. Show `orders_enriched.sql`
-   (why MetricFlow needs it) and the 112/112 proof from the real dbt run.
-7. **Close (30s).** "Because OSI is an open standard, definitions move between Snowflake, dbt,
-   Salesforce/Tableau and others instead of being rebuilt in each one."
+## Demo script (about 6 minutes)
+
+Turn on **Demo mode** in the top bar: each sheet shows its talking point, and ←/→ move between
+sheets.
+
+1. **01 The problem (30s).** Two answers to one question; the raw sum is about 109× off.
+2. **02 The OSI model (1 min).** `net_revenue`: formula, other names, what it leaves out, all in one file.
+3. **03 The ontology (1 min).** Click Net Revenue: it depends on Order, Customer and ExchangeRate and
+   leaves out returned, cancelled and test orders. Look up "GMV" in the glossary.
+4. **04 Explorer (30s).** Turn on Show construction to see the SQL the compiler writes.
+5. **06 Naive vs governed (1 min).** "What were total sales in Q3 2026?" The raw-table side misses
+   traps; the governed side cannot.
+6. **08 Snowflake → OSI → dbt (1.5 min).** Click `net_revenue`, then `average_order_value`: the same
+   definition in three formats and what changed. End on 112/112 from the real dbt.
+7. **Close (30s).** "Define once, move between tools, same numbers."
 
 ## Notes and limits
 

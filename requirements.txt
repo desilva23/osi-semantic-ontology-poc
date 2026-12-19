@@ -1,9 +1,13 @@
-# Used by Streamlit Community Cloud. Local development uses pyproject.toml + uv.
+# Runtime dependencies. Vercel installs these for the Python API (api/index.py), and
+# Streamlit Community Cloud installs them for the older Streamlit app (app.py), adding
+# streamlit itself. Keep this list lean: Vercel's Python functions are capped at 500 MB,
+# and adding streamlit + pyarrow here pushes the bundle past it.
+# Local development uses pyproject.toml + uv (`uv sync`).
+fastapi>=0.117
 duckdb>=1.1
 pyyaml>=6.0
 rdflib>=7.0
-streamlit>=1.40
-pyvis>=0.3.2
 groq>=0.11
 python-dotenv>=1.0
 pandas>=2.2
+pyvis>=0.3.2

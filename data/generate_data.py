@@ -108,10 +108,16 @@ def build(rng: random.Random):
     return customers, products, orders, fx_rates
 
 
-def main() -> None:
+def main(path: str | Path | None = None) -> Path:
+    """Build the database at `path` (default data/retail.duckdb). Deterministic: same seed, same data."""
+    import pandas as pd
+
+    path = Path(path or DB_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
     customers, products, orders, fx_rates = build(random.Random(SEED))
-    DB_PATH.unlink(missing_ok=True)
-    con = duckdb.connect(str(DB_PATH))
+    tmp = path.with_suffix(".building")
+    tmp.unlink(missing_ok=True)
+    con = duckdb.connect(str(tmp))
     con.execute("""
         CREATE TABLE customers (
             customer_id INTEGER PRIMARY KEY, full_name VARCHAR, region VARCHAR,
@@ -126,14 +132,18 @@ def main() -> None:
             order_id INTEGER PRIMARY KEY, customer_id INTEGER, product_id INTEGER,
             order_date DATE, status VARCHAR, channel VARCHAR, currency VARCHAR,
             quantity INTEGER, gross_amount DECIMAL(14,2), discount_amount DECIMAL(14,2))""")
-    con.executemany("INSERT INTO customers VALUES (?, ?, ?, ?, ?, ?)", customers)
-    con.executemany("INSERT INTO products VALUES (?, ?, ?, ?)", products)
-    con.executemany("INSERT INTO fx_rates VALUES (?, ?)", fx_rates)
-    con.executemany("INSERT INTO orders VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", orders)
+    # Bulk-load through DataFrames: row-by-row inserts take ~15 s, too slow for a cold start.
+    for table, rows in (("customers", customers), ("products", products),
+                        ("fx_rates", fx_rates), ("orders", orders)):
+        cols = [c[0] for c in con.execute(f"DESCRIBE {table}").fetchall()]
+        frame = pd.DataFrame(rows, columns=cols)  # noqa: F841 - read by DuckDB below
+        con.execute(f"INSERT INTO {table} SELECT * FROM frame")
     counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
               for t in ("customers", "products", "orders", "fx_rates")}
     con.close()
-    print(f"Wrote {DB_PATH} -> {counts}")
+    tmp.replace(path)  # atomic: readers never see a half-built file
+    print(f"Wrote {path} -> {counts}")
+    return path
 
 
 if __name__ == "__main__":

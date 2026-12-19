@@ -1,0 +1,13 @@
+# Vercel must install Python packages from requirements.txt only.
+pyproject.toml
+uv.lock
+.venv
+# Not needed by the deployed site or API.
+app.py
+.streamlit
+tests
+scripts
+generated
+.impeccable
+PRODUCT.md
+data/*.duckdb

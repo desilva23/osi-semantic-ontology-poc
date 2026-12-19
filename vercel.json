@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "includeFiles": "{osi_poc/**,semantic/**,data/generate_data.py}",
+      "excludeFiles": "{node_modules/**,.next/**,src/**,public/**,tests/**,generated/**,scripts/**}"
+    }
+  }
+}

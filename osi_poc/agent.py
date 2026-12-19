@@ -143,7 +143,10 @@ class GovernedAgent:
         return {"error": f"Unknown tool {name}"}, None, None
 
     # --------------------------------------------------------------- loop
-    def ask(self, question: str, history: list[dict] | None = None, client=None) -> AgentResult:
+    def iter_ask(self, question: str, history: list[dict] | None = None, client=None):
+        """Run the agent, yielding events as they happen, so a UI can show each step live:
+        {"type": "thinking"} before each model call, {"type": "step", "step": Step} after each
+        tool call, then {"type": "done", "result": AgentResult}."""
         client = client or get_client()
         messages = [{"role": "system", "content": system_prompt(self.model, self.today)}]
         messages += history or []
@@ -151,12 +154,14 @@ class GovernedAgent:
         result = AgentResult(answer="")
 
         for _ in range(MAX_STEPS):
+            yield {"type": "thinking"}
             response = client.chat.completions.create(
                 model=model_name(), messages=messages, tools=TOOLS, tool_choice="auto", temperature=0.1)
             msg = response.choices[0].message
             if not msg.tool_calls:
                 result.answer = (msg.content or "").strip()
-                return result
+                yield {"type": "done", "result": result}
+                return
             messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": [
                 {"id": tc.id, "type": "function",
                  "function": {"name": tc.function.name, "arguments": tc.function.arguments}}
@@ -172,9 +177,17 @@ class GovernedAgent:
                     payload, sql, df = {"error": f"Database error: {exc}"}, None, None
                 if df is not None:
                     result.data = df
-                result.steps.append(Step(tc.function.name, args, payload, sql))
+                step = Step(tc.function.name, args, payload, sql)
+                result.steps.append(step)
+                yield {"type": "step", "step": step}
                 messages.append({"role": "tool", "tool_call_id": tc.id,
                                  "content": json.dumps(payload, default=str)})
         result.error = f"Stopped after {MAX_STEPS} steps without a final answer."
         result.answer = result.error
-        return result
+        yield {"type": "done", "result": result}
+
+    def ask(self, question: str, history: list[dict] | None = None, client=None) -> AgentResult:
+        for event in self.iter_ask(question, history, client):
+            if event["type"] == "done":
+                return event["result"]
+        raise RuntimeError("agent ended without a result")  # unreachable

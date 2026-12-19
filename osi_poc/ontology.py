@@ -13,6 +13,8 @@ Mapping
 
 from __future__ import annotations
 
+import threading
+
 from rdflib import RDF, RDFS, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import OWL, SKOS, XSD
 
@@ -20,6 +22,16 @@ from .model import SemanticModel
 
 OSI = Namespace("https://example.org/osi#")
 DEFAULT_NS = "https://example.org/retail#"
+# rdflib's SPARQL parser is not thread-safe (the web API serves requests in parallel), so every
+# query on a graph goes through this lock.
+_QUERY_LOCK = threading.RLock()
+
+
+def _query(g: Graph, query: str, **bindings):
+    with _QUERY_LOCK:
+        return list(g.query(query, initBindings=bindings or None))
+
+
 XSD_TYPES = {"String": XSD.string, "Integer": XSD.integer, "Decimal": XSD.decimal, "Float": XSD.double,
              "Boolean": XSD.boolean, "Date": XSD.date, "DateTime": XSD.dateTime}
 
@@ -155,9 +167,11 @@ SELECT ?class ?parent ?rule WHERE {
 
 
 def run_sparql(g: Graph, query: str) -> list[dict]:
-    result = g.query(query)
-    names = [str(v) for v in result.vars]
-    return [{n: (str(row[i]) if row[i] is not None else None) for i, n in enumerate(names)} for row in result]
+    with _QUERY_LOCK:
+        result = g.query(query)
+        names = [str(v) for v in result.vars]
+        rows = list(result)
+    return [{n: (str(row[i]) if row[i] is not None else None) for i, n in enumerate(names)} for row in rows]
 
 
 _GLOSSARY_QUERY = PREFIXES + """
@@ -178,7 +192,7 @@ def search_glossary(g: Graph, term: str, limit: int = 12) -> list[dict]:
     rank = {str(OSI.Metric): 0, str(OSI.TimeDimension): 1, str(OSI.Field): 1, str(OSI.Dataset): 2}
     hits: dict[str, dict] = {}
     for cand in candidates:
-        for row in g.query(_GLOSSARY_QUERY, initBindings={"term": Literal(cand)}):
+        for row in _query(g, _GLOSSARY_QUERY, term=Literal(cand)):
             kind = str(row.kind).rsplit("#", 1)[-1]
             exact = str(row.matched).lower() == cand.lower()
             entry = hits.setdefault(str(row.name), {
@@ -202,4 +216,4 @@ SELECT ?cls ?rule WHERE {
   ?c skos:prefLabel ?cls . OPTIONAL { ?c osi:definedByRule ?rule }
 }"""
     return [{"class": str(r.cls), "rule": str(r.rule or "")}
-            for r in g.query(q, initBindings={"name": Literal(metric)})]
+            for r in _query(g, q, name=Literal(metric))]

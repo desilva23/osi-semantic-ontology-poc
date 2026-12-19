@@ -74,3 +74,19 @@ Question: {question}"""
             f"Question: {question}\nSQL result (first rows):\n{df.head(30).to_string(index=False)}\n\n"
             "Answer the question in 2-3 sentences using these numbers."}])
     return NaiveResult(answer=(summary.choices[0].message.content or "").strip(), sql=sql, data=df)
+
+
+# The four traps built into the data, and how to tell from SQL whether a query handled each.
+TRAPS = [
+    ("currency", "Converts the four currencies to USD", r"usd_rate|fx_rates"),
+    ("status", "Leaves out returned and cancelled orders", r"status\s*(=|<>|!=|in\b|not\s+in)|'completed'"),
+    ("discount", "Subtracts discounts", r"discount"),
+    ("test_accounts", "Leaves out QA test accounts", r"is_test"),
+]
+
+
+def trap_check(sql: str | None) -> list[dict]:
+    """Which data traps a query handles, judged from its SQL text (a heuristic, shown as such)."""
+    text = (sql or "").lower()
+    return [{"id": tid, "label": label, "handled": bool(re.search(pattern, text))}
+            for tid, label, pattern in TRAPS]
