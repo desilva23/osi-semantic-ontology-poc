@@ -5,13 +5,14 @@ import {
   Background, BackgroundVariant, Controls, Handle, MarkerType, Position, ReactFlow,
   type Edge, type Node, type NodeProps, useNodesInitialized, useReactFlow,
 } from "@xyflow/react";
-import { Search } from "lucide-react";
+import { Maximize2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { CodeView } from "@/components/code";
 import { NextSheet } from "@/components/shell";
 import { Button, Chip, ErrorNote, Loading, Panel, SheetHeader, inputClass } from "@/components/ui";
 import { getJSON, postJSON, useApi } from "@/lib/api";
-import type { GraphNode, OntologyView, Row } from "@/lib/types";
+import type { GraphNode, ModelView, OntologyView, Row } from "@/lib/types";
+import { FullGraph } from "./full-graph";
 
 /* Fixed layout: metrics on the left, business concepts in the middle, rule-defined
    subclasses on the right. Deterministic, so the graph reads the same every demo. */
@@ -33,6 +34,8 @@ function Handles() {
       <Handle id="r" type="target" position={Position.Right} className={hidden} />
       <Handle id="t" type="target" position={Position.Top} className={hidden} />
       <Handle id="b" type="source" position={Position.Bottom} className={hidden} />
+      <Handle id="t" type="source" position={Position.Top} className={hidden} />
+      <Handle id="b" type="target" position={Position.Bottom} className={hidden} />
     </>
   );
 }
@@ -90,6 +93,8 @@ export default function OntologySheet() {
   const { data, error, loading, reload } = useApi<OntologyView>("/api/ontology");
   const [selected, setSelected] = useState<string>("m:net_revenue");
   const [tab, setTab] = useState<"details" | "glossary" | "sparql">("details");
+  const [full, setFull] = useState(false);
+  const { data: model } = useApi<ModelView>(full ? "/api/model" : null);
   const { nodes, edges } = useMemo(() => {
     if (!data) return { nodes: [] as Node<Data>[], edges: [] as Edge[] };
     const related = new Set<string>([selected]);
@@ -147,7 +152,15 @@ export default function OntologySheet() {
         <div className="mt-8 grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(380px,1fr)]">
           <MetricList data={data} />
           <Panel className="hidden sm:flex" title="Metrics · Concepts · Rule-defined subsets" fill={false} bodyClassName="h-[640px]"
-            action={<span className="hidden text-[0.75rem] text-ink-3 sm:inline">blue: joins · dashed: is a kind of · red: leaves out</span>}>
+            action={
+              <div className="flex items-center gap-4">
+                <span className="hidden text-[0.75rem] text-ink-3 lg:inline">blue: joins · dashed: is a kind of · red: leaves out</span>
+                <button type="button" onClick={() => setFull(true)}
+                  className="inline-flex h-8 items-center gap-2 bg-blue px-3 text-[0.8125rem] font-semibold text-white transition-colors hover:bg-blue-ink">
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden /> Full graph with columns
+                </button>
+              </div>
+            }>
             <ReactFlow
               nodes={nodes} edges={edges} nodeTypes={nodeTypes} forceColorMode="light" fitView fitViewOptions={{ padding: 32 }}
               onNodeClick={(_, n) => { setSelected(n.id); setTab("details"); }}
@@ -181,6 +194,8 @@ export default function OntologySheet() {
           </Panel>
         </div>
       )}
+      {full && data && model && <FullGraph onto={data} model={model} onClose={() => setFull(false)} />}
+      {full && !model && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-paper/90"><Loading label="Loading every column" /></div>}
       <NextSheet current="/ontology" />
     </div>
   );

@@ -18,7 +18,7 @@ export type ModelField = {
 };
 export type ModelMetric = {
   name: string; label: string; description: string; expression: string; synonyms: string[];
-  direction: string | null; datatype: string | null; datasets: string[]; excludes: string[];
+  direction: string | null; datatype: string | null; datasets: string[]; refs: string[]; excludes: string[];
 };
 export type ModelView = {
   name: string; version: string; description: string; instructions: string; yaml: string;

@@ -155,6 +155,7 @@ def model_view():
         "metrics": [{"name": m.name, "label": m.display_name, "description": m.description,
                      "expression": m.sql, "synonyms": m.synonyms, "direction": m.direction,
                      "datatype": m.datatype, "datasets": sorted({d for d, _ in m.refs}),
+                     "refs": [f"{d}.{f}" for d, f in m.refs],
                      "excludes": [e["class"] for e in metric_exclusions(graph, m.name)]}
                     for m in model.metrics.values()],
     }

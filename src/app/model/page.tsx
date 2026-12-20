@@ -44,13 +44,14 @@ export default function ModelSheet() {
             <Group label="Relationships" items={data.relationships.map((r) => ({ name: r.name, sub: `${r.from} → ${r.to}` }))} kind="relationship" sel={sel} onSelect={setSel} />
           </Panel>
 
-          <Panel title="Definition" bodyClassName="p-5 sm:p-6">
+          <Panel title="Definition" className="xl:sticky xl:top-24 xl:self-start" bodyClassName="p-5 sm:p-6">
             <Detail data={data} sel={sel} />
           </Panel>
 
-          <Panel title="retail.osi.yaml" bodyClassName="">
+          {/* Pinned beside the long definitions list instead of stretching to its height. */}
+          <Panel title="retail.osi.yaml" className="xl:sticky xl:top-24 xl:self-start" bodyClassName="">
             <CodeView text={data.yaml} highlights={span ? [{ start: span[0], end: span[1] }] : []}
-              maxHeight="calc(100vh - 16rem)" label="OSI model YAML" />
+              maxHeight="calc(100vh - 10rem)" label="OSI model YAML" />
           </Panel>
         </div>
       )}
