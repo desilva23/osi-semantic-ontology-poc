@@ -1,0 +1,22 @@
+{
+  "v": 5,
+  "createdOnFiles": {"v": 1, "at": "2026-12-20T02:06:27Z"},
+  "lists": "css",
+  "format": {"v": 1, "shared": ["project/deck.css"]},
+  "title": "Ontology, semantic layers and OSI",
+  "cover": "cover",
+  "order": ["cover", "problem", "why-now", "ontology", "triples", "ontology-power", "semantic-layer", "compare", "why-need", "tool-languages", "osi-what", "osi-file", "travel", "proof", "limits", "close"],
+  "sections": {
+    "s1": {"description": "The problem: one question gets different answers, and AI now guesses too.", "start": "cover"},
+    "s2": {"description": "What an ontology is: things, relationships and rules a computer can reason over.", "start": "ontology"},
+    "s3": {"description": "The semantic layer: the official dictionary of business numbers, and how it differs from an ontology.", "start": "semantic-layer"},
+    "s4": {"description": "OSI: one open format so definitions move between tools instead of being rebuilt.", "start": "tool-languages"},
+    "s5": {"description": "Proof from our POC, honest limits, and next steps.", "start": "proof"}
+  },
+  "faces": {
+    "chakra-petch": {"family": "Chakra Petch", "href": "https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap"},
+    "inter": {"family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"},
+    "jetbrains-mono": {"family": "JetBrains Mono", "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"}
+  },
+  "designSystems": []
+}

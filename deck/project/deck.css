@@ -1,0 +1,88 @@
+:root {
+  --paper: #F7F9FC;
+  --card: #FFFFFF;
+  --ink: #12161F;
+  --body: #46505F;
+  --muted: #6B7484;
+  --rule: #D3DCEA;
+  --navy: #0D1530;
+  --navy-body: #C9D3E8;
+  --blue: #0057FF;
+  --blue-ink: #0047D1;
+  --blue-tint: #EAF0FF;
+  --orange: #C2620F;
+  --display: 'Chakra Petch', 'Trebuchet MS', sans-serif;
+  --text: 'Inter', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'Courier New', monospace;
+}
+body { font-family: var(--text); color: var(--ink); }
+section {
+  counter-increment: page;
+  box-sizing: border-box;
+  padding: 128px 128px 160px;
+  background: var(--paper);
+  display: flex; flex-direction: column; gap: 48px;
+}
+section.dark { background: var(--navy); color: #F7F9FC; }
+section.accent { background: var(--blue); color: #FFFFFF; }
+
+h1, h2, h3 { margin: 0; font-family: var(--display); }
+.title { font-size: 72px; font-weight: 600; line-height: 1.05; color: var(--ink); max-width: 1500px; }
+.dark .title, .accent .title { color: #FFFFFF; }
+.lede { margin: 0; font-size: 32px; line-height: 1.45; color: var(--body); max-width: 1380px; }
+.dark .lede { color: var(--navy-body); }
+.accent .lede { color: #E6EDFF; }
+p { margin: 0; }
+.body { font-size: 28px; line-height: 1.45; color: var(--body); }
+.dark .body { color: var(--navy-body); }
+.small { font-size: 24px; line-height: 1.4; color: var(--muted); }
+.dark .small { color: var(--navy-body); }
+.blue { color: var(--blue-ink); }
+
+/* Footer band: one pinned row. */
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; justify-content: space-between; }
+.foot p { font-size: 24px; color: var(--muted); }
+.dark .foot p { color: var(--navy-body); }
+.accent .foot p { color: #E6EDFF; }
+.pageno::after { content: counter(page); }
+
+/* Cards on the grid: square, ruled in blue. */
+.cards { display: grid; gap: 32px; }
+.cards.three { grid-template-columns: 1fr 1fr 1fr; }
+.cards.two { grid-template-columns: 1fr 1fr; }
+.cards.five { grid-template-columns: repeat(5, 1fr); gap: 24px; }
+.card { box-sizing: border-box; background: var(--card); border: 2px solid var(--blue); padding: 36px 36px 40px; display: flex; flex-direction: column; gap: 16px; }
+.card h3 { font-size: 40px; font-weight: 600; line-height: 1.1; color: var(--ink); }
+.card .body { font-size: 26px; }
+.card .num { font-family: var(--display); font-size: 48px; font-weight: 700; color: var(--blue); line-height: 1; }
+.dark .card { background: #16204A; border-color: #3B6BFF; }
+.dark .card h3 { color: #FFFFFF; }
+
+/* Concept boxes used in diagrams. */
+.node { box-sizing: border-box; border: 3px solid var(--blue); background: var(--card); padding: 22px 28px; }
+.node p { font-family: var(--display); font-size: 40px; font-weight: 600; color: var(--ink); line-height: 1; white-space: nowrap; }
+.node.metric { border-color: var(--orange); border-radius: 60px; }
+.node.metric p { color: var(--orange); }
+.node.subset { border-style: dashed; border-color: #7A3FE0; }
+.node.subset p { color: #5527AD; }
+.rel-label { font-size: 26px; color: var(--blue-ink); white-space: nowrap; }
+
+/* Code blocks. */
+pre.code { margin: 0; box-sizing: border-box; background: var(--card); border: 2px solid var(--rule); padding: 28px 32px; font-family: var(--mono); font-size: 24px; line-height: 1.5; color: var(--ink); }
+.dark pre.code { background: #16204A; border-color: #2E3D75; color: #F0F4FF; }
+
+/* Tables. */
+table.compare { width: 100%; font-size: 28px; color: var(--ink); }
+table.compare th { text-align: left; font-weight: 600; color: var(--blue-ink); }
+
+/* Big figures. */
+.figure { font-family: var(--display); font-size: 120px; font-weight: 700; line-height: 1; }
+
+/* Motion: arrive in sequence. */
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.rise { animation: rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 120ms); }
+
+/* Roomier cards for slides with fewer, shorter cards. */
+.roomy .card { padding: 52px 52px 56px; gap: 22px; }
+.roomy .card h3 { font-size: 52px; }
+.roomy .body { font-size: 32px; }

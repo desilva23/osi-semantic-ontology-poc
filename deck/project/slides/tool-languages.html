@@ -1,0 +1,32 @@
+<section id="tool-languages">
+<h2 class="title">The catch: every tool writes definitions in its own format</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:64px">
+<div class="rise" style="--i:0;display:flex;flex-direction:column;gap:24px">
+<h3 style="font-size:40px;color:#C8192E">Without a shared format</h3>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+<div class="card" style="border-color:#D3DCEA;padding:24px 28px"><p class="body"><b>Snowflake</b> semantic view</p><p class="small">revenue, copy 1</p></div>
+<div class="card" style="border-color:#D3DCEA;padding:24px 28px"><p class="body"><b>dbt</b> MetricFlow</p><p class="small">revenue, copy 2</p></div>
+<div class="card" style="border-color:#D3DCEA;padding:24px 28px"><p class="body"><b>Tableau</b></p><p class="small">revenue, copy 3</p></div>
+<div class="card" style="border-color:#D3DCEA;padding:24px 28px"><p class="body"><b>Power BI</b></p><p class="small">revenue, copy 4</p></div>
+</div>
+<p class="body">Rebuilt by hand in each tool. The copies drift apart.</p>
+</div>
+<div class="rise" style="--i:1;display:flex;flex-direction:column;gap:24px">
+<h3 style="font-size:40px;color:#0047D1">With OSI</h3>
+<div style="position:relative;width:768px;height:300px">
+<x-connector x1="384" y1="96" x2="85" y2="210" head="end" style="color:#0057FF;border-width:3px"></x-connector>
+<x-connector x1="384" y1="96" x2="285" y2="210" head="end" style="color:#0057FF;border-width:3px"></x-connector>
+<x-connector x1="384" y1="96" x2="485" y2="210" head="end" style="color:#0057FF;border-width:3px"></x-connector>
+<x-connector x1="384" y1="96" x2="685" y2="210" head="end" style="color:#0057FF;border-width:3px"></x-connector>
+<div style="position:absolute;left:204px;top:0;width:360px;height:96px;box-sizing:border-box;background:#0057FF;display:flex;align-items:center;justify-content:center"><p style="font-family:var(--display);font-size:36px;font-weight:600;color:#FFFFFF">One OSI file</p></div>
+<div class="node" style="position:absolute;left:0;top:210px;width:170px;height:80px;padding:0;display:flex;align-items:center;justify-content:center;border-width:2px"><p style="font-size:26px">Snowflake</p></div>
+<div class="node" style="position:absolute;left:200px;top:210px;width:170px;height:80px;padding:0;display:flex;align-items:center;justify-content:center;border-width:2px"><p style="font-size:26px">dbt</p></div>
+<div class="node" style="position:absolute;left:400px;top:210px;width:170px;height:80px;padding:0;display:flex;align-items:center;justify-content:center;border-width:2px"><p style="font-size:26px">Tableau</p></div>
+<div class="node" style="position:absolute;left:600px;top:210px;width:170px;height:80px;padding:0;display:flex;align-items:center;justify-content:center;border-width:2px"><p style="font-size:26px">Power BI</p></div>
+</div>
+<p class="body">Written once, converted for each tool.</p>
+</div>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno"></p></div>
+<aside>A semantic layer fixes the different-numbers problem inside one tool. But companies use several tools, and each stores definitions its own way, so the same definitions get rebuilt again and again. OSI is the shared format that removes that.</aside>
+</section>

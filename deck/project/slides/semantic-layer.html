@@ -1,0 +1,25 @@
+<section id="semantic-layer">
+<h2 class="title">A semantic layer is the official dictionary of business numbers</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:28px">
+<p class="lede">It sits between raw tables and everyone who asks questions. For each business number it writes down, once:</p>
+<ul class="body rise" style="--i:0;margin:0;padding-left:36px;display:flex;flex-direction:column;gap:14px">
+<li>exactly how to calculate it</li>
+<li>which tables to use and how they join</li>
+<li>which records to leave out</li>
+<li>the other words people use for it</li>
+</ul>
+</div>
+<pre class="code rise" style="--i:1">net_revenue
+  meaning:  revenue in USD from completed
+            orders, after discounts,
+            without test accounts
+  formula:  SUM(recognized_amount
+                × usd_rate)
+            where NOT customers.is_test
+  reads:    orders, customers, fx_rates
+  also:     revenue, sales, turnover</pre>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno"></p></div>
+<aside>A database stores numbers; it doesn’t know what revenue means. The semantic layer is where that meaning is written once. Dashboards, reports and AI assistants then ask for “net revenue” and all get the same calculation. Tools such as Snowflake semantic views, dbt MetricFlow and LookML are semantic layers.</aside>
+</section>

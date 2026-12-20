@@ -1,0 +1,32 @@
+<section id="travel">
+<h2 class="title">One definition, three formats, the same meaning</h2>
+<div style="display:grid;grid-template-columns:1fr 64px 1fr 64px 1fr;align-items:center">
+<div class="rise" style="--i:0;display:flex;flex-direction:column;gap:16px"><h3 style="font-size:36px">Snowflake</h3>
+<pre class="code">- name: net_revenue
+  expr: SUM(CASE WHEN
+    NOT customers.is_test
+    THEN ... END)
+  synonyms:
+    [revenue, sales]</pre></div>
+<p style="font-family:var(--display);font-size:64px;font-weight:700;color:#0057FF;text-align:center">→</p>
+<div class="rise" style="--i:1;display:flex;flex-direction:column;gap:16px"><h3 style="font-size:36px;color:#0047D1">OSI</h3>
+<pre class="code" style="border-color:#0057FF">- name: net_revenue
+  expression:
+    sql: SUM(CASE WHEN
+      NOT customers.is_test
+      THEN ... END)
+  ai_context:
+    synonyms: [...]</pre></div>
+<p style="font-family:var(--display);font-size:64px;font-weight:700;color:#0057FF;text-align:center">→</p>
+<div class="rise" style="--i:2;display:flex;flex-direction:column;gap:16px"><h3 style="font-size:36px">dbt MetricFlow</h3>
+<pre class="code">- name: net_revenue
+  type: simple
+  agg: sum
+  expr: CASE WHEN NOT
+    customers_is_test
+    THEN ... END</pre></div>
+</div>
+<p class="body">The converters rename the parts, rewrite what a tool can’t express, and report anything that doesn’t fit. The numbers don’t change.</p>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno"></p></div>
+<aside>This is the demo’s sheet 08 in brief. Snowflake calls it a table metric, OSI a model-level metric, dbt a simple metric on a generated orders_enriched model, because dbt metrics can only read one table. Same calculation in all three.</aside>
+</section>

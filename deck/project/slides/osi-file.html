@@ -1,0 +1,29 @@
+<section id="osi-file">
+<h2 class="title">What an OSI file holds</h2>
+<div style="display:grid;grid-template-columns:780px 1fr;gap:64px;align-items:start">
+<pre class="code rise" style="--i:0">version: "0.3.0.dev0"
+datasets:
+  - name: orders
+    source: RETAIL_DB.PUBLIC.ORDERS
+    fields: [order_id, status, ...]
+relationships:
+  - from: orders
+    to: customers
+metrics:
+  - name: net_revenue
+    expression:
+      sql: SUM(...)
+    ai_context:
+      synonyms: [revenue, sales]</pre>
+<table class="compare rise" style="--i:1">
+<tr><th style="width:38%">Part</th><th>What it says</th></tr>
+<tr><td><b>datasets</b></td><td>The tables and their columns</td></tr>
+<tr><td><b>relationships</b></td><td>How tables join</td></tr>
+<tr><td><b>metrics</b></td><td>Exactly how each number is calculated</td></tr>
+<tr><td><b>ai_context</b></td><td>Plain-English hints and synonyms for AI</td></tr>
+<tr><td><b>extensions</b></td><td>Tool-specific extras, carried along safely</td></tr>
+</table>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno"></p></div>
+<aside>It’s a plain YAML text file anyone can read. The extensions section is the “suitcase”: details only one tool understands travel inside it, and other tools ignore them. That’s what makes a round trip lossless.</aside>
+</section>

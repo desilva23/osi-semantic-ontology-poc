@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontology, semantic layers and OSI</title>
+<meta name="description" content="A briefing on ontologies, semantic layers and Open Semantic Interchange (OSI).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+* { margin: 0 }
+html, body { height: 100%; background: #070B18; overflow: hidden }
+h1 { font-size: 96px; font-weight: 600 } h2 { font-size: 64px; font-weight: 600 } h3 { font-size: 44px; font-weight: 600 }
+table { border-collapse: separate; border-spacing: 0; border: solid #0002; border-width: 1px 0 0 1px }
+th, td { padding: .35em .6em; text-align: left; border: solid #0002; border-width: 0 1px 1px 0 }
+aside { display: none }
+#stage { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0 }
+#stage > section { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: none }
+#stage > section.on { display: flex }
+.pageno::after { content: none }
+.pageno-static { font-size: 24px; color: inherit }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: #ffffff14 }
+#bar i { display: block; height: 100%; background: #0057FF; transition: width 300ms cubic-bezier(.16,1,.3,1) }
+#hint { position: fixed; right: 16px; bottom: 14px; font: 13px/1 Inter, Arial, sans-serif; color: #ffffff80; transition: opacity 600ms }
+#notes { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(900px, 92vw); max-height: 34vh; overflow: auto;
+  background: #0D1530F2; color: #E6EDFF; border: 2px solid #0057FF; padding: 18px 22px; font: 18px/1.5 Inter, Arial, sans-serif; display: none }
+#notes.on { display: block }
+</style>
+<style>:root {
+  --paper: #F7F9FC;
+  --card: #FFFFFF;
+  --ink: #12161F;
+  --body: #46505F;
+  --muted: #6B7484;
+  --rule: #D3DCEA;
+  --navy: #0D1530;
+  --navy-body: #C9D3E8;
+  --blue: #0057FF;
+  --blue-ink: #0047D1;
+  --blue-tint: #EAF0FF;
+  --orange: #C2620F;
+  --display: 'Chakra Petch', 'Trebuchet MS', sans-serif;
+  --text: 'Inter', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'Courier New', monospace;
+}
+body { font-family: var(--text); color: var(--ink); }
+section {
+  counter-increment: page;
+  box-sizing: border-box;
+  padding: 128px 128px 160px;
+  background: var(--paper);
+  display: flex; flex-direction: column; gap: 48px;
+}
+section.dark { background: var(--navy); color: #F7F9FC; }
+section.accent { background: var(--blue); color: #FFFFFF; }
+
+h1, h2, h3 { margin: 0; font-family: var(--display); }
+.title { font-size: 72px; font-weight: 600; line-height: 1.05; color: var(--ink); max-width: 1500px; }
+.dark .title, .accent .title { color: #FFFFFF; }
+.lede { margin: 0; font-size: 32px; line-height: 1.45; color: var(--body); max-width: 1380px; }
+.dark .lede { color: var(--navy-body); }
+.accent .lede { color: #E6EDFF; }
+p { margin: 0; }
+.body { font-size: 28px; line-height: 1.45; color: var(--body); }
+.dark .body { color: var(--navy-body); }
+.small { font-size: 24px; line-height: 1.4; color: var(--muted); }
+.dark .small { color: var(--navy-body); }
+.blue { color: var(--blue-ink); }
+
+/* Footer band: one pinned row. */
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; justify-content: space-between; }
+.foot p { font-size: 24px; color: var(--muted); }
+.dark .foot p { color: var(--navy-body); }
+.accent .foot p { color: #E6EDFF; }
+.pageno::after { content: counter(page); }
+
+/* Cards on the grid: square, ruled in blue. */
+.cards { display: grid; gap: 32px; }
+.cards.three { grid-template-columns: 1fr 1fr 1fr; }
+.cards.two { grid-template-columns: 1fr 1fr; }
+.cards.five { grid-template-columns: repeat(5, 1fr); gap: 24px; }
+.card { box-sizing: border-box; background: var(--card); border: 2px solid var(--blue); padding: 36px 36px 40px; display: flex; flex-direction: column; gap: 16px; }
+.card h3 { font-size: 40px; font-weight: 600; line-height: 1.1; color: var(--ink); }
+.card .body { font-size: 26px; }
+.card .num { font-family: var(--display); font-size: 48px; font-weight: 700; color: var(--blue); line-height: 1; }
+.dark .card { background: #16204A; border-color: #3B6BFF; }
+.dark .card h3 { color: #FFFFFF; }
+
+/* Concept boxes used in diagrams. */
+.node { box-sizing: border-box; border: 3px solid var(--blue); background: var(--card); padding: 22px 28px; }
+.node p { font-family: var(--display); font-size: 40px; font-weight: 600; color: var(--ink); line-height: 1; white-space: nowrap; }
+.node.metric { border-color: var(--orange); border-radius: 60px; }
+.node.metric p { color: var(--orange); }
+.node.subset { border-style: dashed; border-color: #7A3FE0; }
+.node.subset p { color: #5527AD; }
+.rel-label { font-size: 26px; color: var(--blue-ink); white-space: nowrap; }
+
+/* Code blocks. */
+pre.code { margin: 0; box-sizing: border-box; background: var(--card); border: 2px solid var(--rule); padding: 28px 32px; font-family: var(--mono); font-size: 24px; line-height: 1.5; color: var(--ink); }
+.dark pre.code { background: #16204A; border-color: #2E3D75; color: #F0F4FF; }
+
+/* Tables. */
+table.compare { width: 100%; font-size: 28px; color: var(--ink); }
+table.compare th { text-align: left; font-weight: 600; color: var(--blue-ink); }
+
+/* Big figures. */
+.figure { font-family: var(--display); font-size: 120px; font-weight: 700; line-height: 1; }
+
+/* Motion: arrive in sequence. */
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.rise { animation: rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 120ms); }
+
+/* Roomier cards for slides with fewer, shorter cards. */
+.roomy .card { padding: 52px 52px 56px; gap: 22px; }
+.roomy .card h3 { font-size: 52px; }
+.roomy .body { font-size: 32px; }
+</style>
+</head>
+<body>
+<main id="stage" aria-live="polite">
+<section id="cover" class="dark" style="padding:128px;justify-content:flex-end;gap:40px">
+<svg aria-label="" data-alt="decorative" width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;left:0;top:0;width:1920px;height:1080px"><g stroke="#1E2A55" stroke-width="1"><path d="M0 120H1920M0 240H1920M0 360H1920M0 480H1920M0 600H1920M0 720H1920M0 840H1920M0 960H1920"/><path d="M120 0V1080M240 0V1080M360 0V1080M480 0V1080M600 0V1080M720 0V1080M840 0V1080M960 0V1080M1080 0V1080M1200 0V1080M1320 0V1080M1440 0V1080M1560 0V1080M1680 0V1080M1800 0V1080"/></g><path d="M1500 560L1800 260" stroke="#0057FF" stroke-width="10" stroke-linecap="square"/></svg>
+<h1 class="rise" style="--i:0;font-size:120px;font-weight:700;line-height:1;color:#FFFFFF;max-width:1400px">Define once.<br>Use everywhere.</h1>
+<p class="lede rise" style="--i:1;font-size:40px;max-width:1300px">What ontologies, semantic layers and Open Semantic Interchange (OSI) are, and why we need them</p>
+<p class="small rise" style="--i:2">Briefing on the OSI semantic ontology POC · December 2026</p>
+<aside>Today: what an ontology is, what a semantic layer is, what OSI adds, and why we need all three. Then the proof from our proof of concept, and the honest limits.</aside>
+</section>
+
+<section id="problem">
+<h2 class="title">One question, two very different answers</h2>
+<p class="lede">“What was revenue in Q3 2026?” asked of the same data in our proof of concept:</p>
+<div class="cards two">
+<div class="card rise" style="--i:0;border-color:#C8192E">
+<p class="figure" style="color:#12161F">56,973,771</p>
+<h3>Raw sales column, summed</h3>
+<p class="body">Four currencies mixed together, returns and cancellations counted, discounts ignored, test accounts included.</p>
+</div>
+<div class="card rise" style="--i:1;background:#EAF0FF">
+<p class="figure" style="color:#0047D1">$521,030</p>
+<h3>Governed definition of revenue</h3>
+<p class="body">Completed orders, after discounts, converted to US dollars, without internal test accounts.</p>
+</div>
+</div>
+<p class="body"><b class="blue">109× apart.</b> Both queries ran without error. Only one is right, and nothing on the screen says which.</p>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">2</p></div>
+<aside>This is the whole problem in one slide. Same data, same question. The raw sum is about 109 times too high, and it isn’t even a dollar figure because it mixes rupees, euros and pounds. The figures come from the synthetic demo data in our POC, built with the same traps real sales data has.</aside>
+</section>
+
+<section id="why-now">
+<h2 class="title">Why the numbers disagree, and why it is getting worse</h2>
+<div class="cards three">
+<div class="card rise" style="--i:0"><p class="num">01</p><h3>Meaning lives in people’s heads</h3><p class="body">What counts as revenue sits in tribal knowledge, spreadsheets and old SQL. Nobody can point to one official definition.</p></div>
+<div class="card rise" style="--i:1"><p class="num">02</p><h3>Every tool rebuilds it</h3><p class="body">Finance’s dashboard, Sales’ report and the data warehouse each re-implement the same rules by hand, and the copies drift apart.</p></div>
+<div class="card rise" style="--i:2"><p class="num">03</p><h3>AI now guesses too</h3><p class="body">A chatbot writing SQL from table names has to guess what revenue means. In our test it answered about $2.1M instead of $521,030.</p></div>
+</div>
+<p class="body">The fix is to write the meaning down once, in a form both people and machines can use.</p>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">3</p></div>
+<aside>Three causes. Definitions are informal, every tool re-implements them, and now AI assistants guess them from column names. The $2.1M figure is from the naive-versus-governed comparison in the POC; the AI’s SQL varies from run to run, so treat it as an example of the failure, not a fixed number.</aside>
+</section>
+
+<section id="ontology">
+<h2 class="title">An ontology is a map of what things are and how they relate</h2>
+<p class="lede">A formal, machine-readable description of a domain: the kinds of things in it, the relationships between them, and the rules that hold.</p>
+<div class="rise" style="--i:1;position:relative;width:1664px;height:460px">
+<svg aria-hidden="true" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none"><defs><marker id="arrow1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#0057FF"/></marker></defs><line x1="660" y1="108" x2="340" y2="108" stroke="#0057FF" stroke-width="3.0" marker-end="url(#arrow1)"/></svg>
+<svg aria-hidden="true" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none"><defs><marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#0057FF"/></marker></defs><line x1="1000" y1="108" x2="1320" y2="108" stroke="#0057FF" stroke-width="3.0" marker-end="url(#arrow2)"/></svg>
+<svg aria-hidden="true" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none"><defs><marker id="arrow3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#7A3FE0"/></marker></defs><line x1="170" y1="300" x2="170" y2="156" stroke="#7A3FE0" stroke-width="3.0" stroke-dasharray="10 8" marker-end="url(#arrow3)"/></svg>
+<svg aria-hidden="true" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none"><defs><marker id="arrow4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#7A3FE0"/></marker></defs><line x1="830" y1="300" x2="830" y2="156" stroke="#7A3FE0" stroke-width="3.0" stroke-dasharray="10 8" marker-end="url(#arrow4)"/></svg>
+<div class="node" style="position:absolute;left:0;top:60px;width:340px;height:96px;display:flex;align-items:center;justify-content:center"><p>Customer</p></div>
+<div class="node" style="position:absolute;left:660px;top:60px;width:340px;height:96px;display:flex;align-items:center;justify-content:center"><p>Order</p></div>
+<div class="node" style="position:absolute;left:1320px;top:60px;width:340px;height:96px;display:flex;align-items:center;justify-content:center"><p>Product</p></div>
+<p class="rel-label" style="position:absolute;left:380px;top:62px;width:260px;text-align:center">is placed by</p>
+<p class="rel-label" style="position:absolute;left:1040px;top:62px;width:260px;text-align:center">contains</p>
+<p class="rel-label" style="position:absolute;left:190px;top:212px;width:240px;color:#5527AD">is a kind of</p>
+<p class="rel-label" style="position:absolute;left:850px;top:212px;width:240px;color:#5527AD">is a kind of</p>
+<div class="node subset" style="position:absolute;left:0;top:300px;width:340px;height:96px;display:flex;align-items:center;justify-content:center"><p>TestCustomer</p></div>
+<div class="node subset" style="position:absolute;left:660px;top:300px;width:340px;height:96px;display:flex;align-items:center;justify-content:center"><p>ReturnedOrder</p></div>
+<p class="small" style="position:absolute;left:0;top:410px;width:600px">rule: is_test = true</p>
+<p class="small" style="position:absolute;left:660px;top:410px;width:600px">rule: status = ‘returned’</p>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">4</p></div>
+<aside>Think of a hospital’s medical encyclopedia rather than its formula sheet: pneumonia is a kind of lung infection, treated by antibiotics. Here: an order is placed by a customer and contains a product; a test customer is a kind of customer, defined by a rule. Because it is formal, software can reason over it.</aside>
+</section>
+
+<section id="triples">
+<h2 class="title">Underneath: facts, rules and questions</h2>
+<div class="cards three">
+<div class="card rise" style="--i:0"><h3>RDF: facts</h3><p class="body">Knowledge stored as simple three-part sentences: subject, relationship, object. Our model became 519 of them.</p></div>
+<div class="card rise" style="--i:1"><h3>OWL: rules</h3><p class="body">The grammar on top: categories, sub-categories and rules, such as “every test customer is a customer”.</p></div>
+<div class="card rise" style="--i:2"><h3>SPARQL: questions</h3><p class="body">A query language for the graph, like SQL for tables: “which metrics depend on customers?”</p></div>
+</div>
+<table class="compare rise" style="--i:3">
+<tr><th style="width:34%">Subject</th><th style="width:28%">Relationship</th><th>Object</th></tr>
+<tr><td>Order</td><td>is placed by</td><td>Customer</td></tr>
+<tr><td>Net revenue</td><td>leaves out</td><td>ReturnedOrder</td></tr>
+<tr><td>Net revenue</td><td>is also called</td><td>“sales”, “turnover”</td></tr>
+</table>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">5</p></div>
+<aside>Three W3C standards do the work. RDF stores facts as triples, OWL adds categories and rules, SPARQL asks questions. The three rows at the bottom are real triples from our POC’s graph.</aside>
+</section>
+
+<section id="ontology-power">
+<h2 class="title">What an ontology lets us do</h2>
+<div class="cards two roomy" style="flex:1;align-content:stretch">
+<div class="card rise" style="--i:0"><h3>Reason, not just store</h3><p class="body">Because a test customer is a kind of customer, every rule about customers applies to it automatically.</p></div>
+<div class="card rise" style="--i:1"><h3>See the impact of a change</h3><p class="body">Ask “which metrics depend on order status?” and get the list before anyone changes the column.</p></div>
+<div class="card rise" style="--i:2"><h3>Share one vocabulary</h3><p class="body">GMV, gross sales and bookings all resolve to the same governed metric, whoever asks.</p></div>
+<div class="card rise" style="--i:3"><h3>Ground AI in real meaning</h3><p class="body">An AI agent looks a word up in the graph instead of guessing what it means.</p></div>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">6</p></div>
+<aside>Each of these was shown live in the POC: the subclass rules, the impact-analysis query, the glossary lookup for GMV, and the agent’s first step, which is always a glossary lookup.</aside>
+</section>
+
+<section id="semantic-layer">
+<h2 class="title">A semantic layer is the official dictionary of business numbers</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:28px">
+<p class="lede">It sits between raw tables and everyone who asks questions. For each business number it writes down, once:</p>
+<ul class="body rise" style="--i:0;margin:0;padding-left:36px;display:flex;flex-direction:column;gap:14px">
+<li>exactly how to calculate it</li>
+<li>which tables to use and how they join</li>
+<li>which records to leave out</li>
+<li>the other words people use for it</li>
+</ul>
+</div>
+<pre class="code rise" style="--i:1">net_revenue
+  meaning:  revenue in USD from completed
+            orders, after discounts,
+            without test accounts
+  formula:  SUM(recognized_amount
+                × usd_rate)
+            where NOT customers.is_test
+  reads:    orders, customers, fx_rates
+  also:     revenue, sales, turnover</pre>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">7</p></div>
+<aside>A database stores numbers; it doesn’t know what revenue means. The semantic layer is where that meaning is written once. Dashboards, reports and AI assistants then ask for “net revenue” and all get the same calculation. Tools such as Snowflake semantic views, dbt MetricFlow and LookML are semantic layers.</aside>
+</section>
+
+<section id="compare">
+<h2 class="title">Ontology and semantic layer: different jobs, one meaning</h2>
+<table class="compare rise" style="--i:0">
+<tr><th style="width:22%"></th><th style="width:39%">Semantic layer</th><th>Ontology</th></tr>
+<tr><td><b>Answers</b></td><td>How do I calculate this number?</td><td>What is this thing, and how does it relate to others?</td></tr>
+<tr><td><b>Focus</b></td><td>Metrics, joins, filters</td><td>Concepts, relationships, rules</td></tr>
+<tr><td><b>Gives you</b></td><td>A correct figure: $521,030</td><td>Understanding: “revenue leaves out returns”</td></tr>
+<tr><td><b>Used by</b></td><td>Dashboards, reports, SQL</td><td>Knowledge graphs, search, AI reasoning</td></tr>
+<tr><td><b>Written in</b></td><td>YAML + SQL</td><td>RDF, OWL, queried with SPARQL</td></tr>
+</table>
+<p class="body rise" style="--i:1">A <b class="blue">“semantic ontology”</b> is both, built from one source. In our POC a single OSI file produced the semantic layer and the ontology.</p>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">8</p></div>
+<aside>People mix these up because they are growing together. The simplest way to say it: the semantic layer calculates, the ontology understands. Our POC generated both from one file, so they can never disagree.</aside>
+</section>
+
+<section id="why-need">
+<h2 class="title">Why we need them</h2>
+<div class="cards three">
+<div class="card rise" style="--i:0"><h3>One number for everyone</h3><p class="body">Finance, Sales and Marketing stop arguing about whose revenue is right.</p></div>
+<div class="card rise" style="--i:1"><h3>Fewer costly mistakes</h3><p class="body">Currencies, returns and test accounts are handled once, correctly, every time.</p></div>
+<div class="card rise" style="--i:2"><h3>Answers without a ticket</h3><p class="body">Business users pick “revenue by region” instead of waiting for an analyst to write SQL.</p></div>
+<div class="card rise" style="--i:3"><h3>AI that doesn’t guess</h3><p class="body">Assistants use the official definitions, so their numbers match the dashboard.</p></div>
+<div class="card rise" style="--i:4"><h3>Change once, fixed everywhere</h3><p class="body">Update a definition in one place and every report and agent follows.</p></div>
+<div class="card rise" style="--i:5;background:#EAF0FF"><h3>Trust you can show</h3><p class="body">Every figure can be traced back to the definition that produced it.</p></div>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">9</p></div>
+<aside>The first two are about trust in numbers, the middle two about speed and AI, the last two about maintenance and audit. The AI point is why this topic is urgent now.</aside>
+</section>
+
+<section id="tool-languages">
+<h2 class="title">The catch: every tool writes definitions in its own format</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:64px">
+<div class="rise" style="--i:0;display:flex;flex-direction:column;gap:24px">
+<h3 style="font-size:40px;color:#C8192E">Without a shared format</h3>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+<div class="card" style="border-color:#D3DCEA;padding:24px 28px"><p class="body"><b>Snowflake</b> semantic view</p><p class="small">revenue, copy 1</p></div>
+<div class="card" style="border-color:#D3DCEA;padding:24px 28px"><p class="body"><b>dbt</b> MetricFlow</p><p class="small">revenue, copy 2</p></div>
+<div class="card" style="border-color:#D3DCEA;padding:24px 28px"><p class="body"><b>Tableau</b></p><p class="small">revenue, copy 3</p></div>
+<div class="card" style="border-color:#D3DCEA;padding:24px 28px"><p class="body"><b>Power BI</b></p><p class="small">revenue, copy 4</p></div>
+</div>
+<p class="body">Rebuilt by hand in each tool. The copies drift apart.</p>
+</div>
+<div class="rise" style="--i:1;display:flex;flex-direction:column;gap:24px">
+<h3 style="font-size:40px;color:#0047D1">With OSI</h3>
+<div style="position:relative;width:768px;height:300px">
+<svg aria-hidden="true" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none"><defs><marker id="arrow5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#0057FF"/></marker></defs><line x1="384" y1="96" x2="85" y2="210" stroke="#0057FF" stroke-width="3.0" marker-end="url(#arrow5)"/></svg>
+<svg aria-hidden="true" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none"><defs><marker id="arrow6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#0057FF"/></marker></defs><line x1="384" y1="96" x2="285" y2="210" stroke="#0057FF" stroke-width="3.0" marker-end="url(#arrow6)"/></svg>
+<svg aria-hidden="true" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none"><defs><marker id="arrow7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#0057FF"/></marker></defs><line x1="384" y1="96" x2="485" y2="210" stroke="#0057FF" stroke-width="3.0" marker-end="url(#arrow7)"/></svg>
+<svg aria-hidden="true" width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none"><defs><marker id="arrow8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#0057FF"/></marker></defs><line x1="384" y1="96" x2="685" y2="210" stroke="#0057FF" stroke-width="3.0" marker-end="url(#arrow8)"/></svg>
+<div style="position:absolute;left:204px;top:0;width:360px;height:96px;box-sizing:border-box;background:#0057FF;display:flex;align-items:center;justify-content:center"><p style="font-family:var(--display);font-size:36px;font-weight:600;color:#FFFFFF">One OSI file</p></div>
+<div class="node" style="position:absolute;left:0;top:210px;width:170px;height:80px;padding:0;display:flex;align-items:center;justify-content:center;border-width:2px"><p style="font-size:26px">Snowflake</p></div>
+<div class="node" style="position:absolute;left:200px;top:210px;width:170px;height:80px;padding:0;display:flex;align-items:center;justify-content:center;border-width:2px"><p style="font-size:26px">dbt</p></div>
+<div class="node" style="position:absolute;left:400px;top:210px;width:170px;height:80px;padding:0;display:flex;align-items:center;justify-content:center;border-width:2px"><p style="font-size:26px">Tableau</p></div>
+<div class="node" style="position:absolute;left:600px;top:210px;width:170px;height:80px;padding:0;display:flex;align-items:center;justify-content:center;border-width:2px"><p style="font-size:26px">Power BI</p></div>
+</div>
+<p class="body">Written once, converted for each tool.</p>
+</div>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">10</p></div>
+<aside>A semantic layer fixes the different-numbers problem inside one tool. But companies use several tools, and each stores definitions its own way, so the same definitions get rebuilt again and again. OSI is the shared format that removes that.</aside>
+</section>
+
+<section id="osi-what">
+<h2 class="title">OSI: one open format for business definitions</h2>
+<p class="lede">Open Semantic Interchange is a shared file format, so definitions can move between tools instead of being rebuilt in each.</p>
+<div class="cards three">
+<div class="card rise" style="--i:0"><h3>A standard, not a product</h3><p class="body">Like PDF for documents: nothing to buy or install. Any tool that follows the rules can read and write it.</p></div>
+<div class="card rise" style="--i:1"><h3>Backed by the industry</h3><p class="body">Launched in 2025 by Snowflake with partners such as Salesforce, dbt Labs, BlackRock and RelationalAI. Now incubating at Apache as Apache Ossie.</p></div>
+<div class="card rise" style="--i:2"><h3>Free and open</h3><p class="body">Apache 2.0 licence, with a validator and converters for Snowflake, dbt, Tableau, Salesforce and more.</p></div>
+</div>
+<p class="small">Still young: the format is changing. Our POC uses the 0.3.0.dev0 draft.</p>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">11</p></div>
+<aside>The key message: OSI isn’t a vendor product. It’s an open standard that the tools it connects are building together. Be upfront that it’s early: the spec is still in draft.</aside>
+</section>
+
+<section id="osi-file">
+<h2 class="title">What an OSI file holds</h2>
+<div style="display:grid;grid-template-columns:780px 1fr;gap:64px;align-items:start">
+<pre class="code rise" style="--i:0">version: "0.3.0.dev0"
+datasets:
+  - name: orders
+    source: RETAIL_DB.PUBLIC.ORDERS
+    fields: [order_id, status, ...]
+relationships:
+  - from: orders
+    to: customers
+metrics:
+  - name: net_revenue
+    expression:
+      sql: SUM(...)
+    ai_context:
+      synonyms: [revenue, sales]</pre>
+<table class="compare rise" style="--i:1">
+<tr><th style="width:38%">Part</th><th>What it says</th></tr>
+<tr><td><b>datasets</b></td><td>The tables and their columns</td></tr>
+<tr><td><b>relationships</b></td><td>How tables join</td></tr>
+<tr><td><b>metrics</b></td><td>Exactly how each number is calculated</td></tr>
+<tr><td><b>ai_context</b></td><td>Plain-English hints and synonyms for AI</td></tr>
+<tr><td><b>extensions</b></td><td>Tool-specific extras, carried along safely</td></tr>
+</table>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">12</p></div>
+<aside>It’s a plain YAML text file anyone can read. The extensions section is the “suitcase”: details only one tool understands travel inside it, and other tools ignore them. That’s what makes a round trip lossless.</aside>
+</section>
+
+<section id="travel">
+<h2 class="title">One definition, three formats, the same meaning</h2>
+<div style="display:grid;grid-template-columns:1fr 64px 1fr 64px 1fr;align-items:center">
+<div class="rise" style="--i:0;display:flex;flex-direction:column;gap:16px"><h3 style="font-size:36px">Snowflake</h3>
+<pre class="code">- name: net_revenue
+  expr: SUM(CASE WHEN
+    NOT customers.is_test
+    THEN ... END)
+  synonyms:
+    [revenue, sales]</pre></div>
+<p style="font-family:var(--display);font-size:64px;font-weight:700;color:#0057FF;text-align:center">→</p>
+<div class="rise" style="--i:1;display:flex;flex-direction:column;gap:16px"><h3 style="font-size:36px;color:#0047D1">OSI</h3>
+<pre class="code" style="border-color:#0057FF">- name: net_revenue
+  expression:
+    sql: SUM(CASE WHEN
+      NOT customers.is_test
+      THEN ... END)
+  ai_context:
+    synonyms: [...]</pre></div>
+<p style="font-family:var(--display);font-size:64px;font-weight:700;color:#0057FF;text-align:center">→</p>
+<div class="rise" style="--i:2;display:flex;flex-direction:column;gap:16px"><h3 style="font-size:36px">dbt MetricFlow</h3>
+<pre class="code">- name: net_revenue
+  type: simple
+  agg: sum
+  expr: CASE WHEN NOT
+    customers_is_test
+    THEN ... END</pre></div>
+</div>
+<p class="body">The converters rename the parts, rewrite what a tool can’t express, and report anything that doesn’t fit. The numbers don’t change.</p>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">13</p></div>
+<aside>This is the demo’s sheet 08 in brief. Snowflake calls it a table metric, OSI a model-level metric, dbt a simple metric on a generated orders_enriched model, because dbt metrics can only read one table. Same calculation in all three.</aside>
+</section>
+
+<section id="proof" class="accent">
+<h2 class="title">Our POC: the meaning survived every move</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:48px">
+<div class="rise" style="--i:0;display:flex;flex-direction:column;gap:16px"><p class="figure" style="color:#FFFFFF">7/7</p><p class="lede">metrics gave identical numbers after converting Snowflake → OSI</p></div>
+<div class="rise" style="--i:1;display:flex;flex-direction:column;gap:16px"><p class="figure" style="color:#FFFFFF">0</p><p class="lede">differences after a Snowflake → OSI → Snowflake round trip</p></div>
+<div class="rise" style="--i:2;display:flex;flex-direction:column;gap:16px"><p class="figure" style="color:#FFFFFF">112/112</p><p class="lede">values matched when the real dbt computed the converted model</p></div>
+</div>
+<p class="lede rise" style="--i:3;color:#FFFFFF">And the AI agent that answers through OSI gave the governed $521,030 where a raw-table chatbot gave about $2.1M.</p>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">14</p></div>
+<aside>All four results are from the POC, on synthetic data. The dbt check used dbt-core 1.12.8 and MetricFlow 0.16.0, recorded run. The demo is live if anyone wants to click through it after the meeting.</aside>
+</section>
+
+<section id="limits">
+<h2 class="title">Honest limits, and what comes next</h2>
+<div class="cards two roomy" style="flex:1;align-content:stretch">
+<div class="card rise" style="--i:0;border-color:#D3DCEA"><h3>Limits today</h3>
+<ul class="body" style="margin:0;padding-left:32px;display:flex;flex-direction:column;gap:20px">
+<li>OSI is still a draft standard (0.3.0.dev0)</li>
+<li>The Snowflake files haven’t run in a real Snowflake account</li>
+<li>The dbt proof is a recorded run, on synthetic data</li>
+</ul></div>
+<div class="card rise" style="--i:1"><h3>Next steps</h3>
+<ul class="body" style="margin:0;padding-left:32px;display:flex;flex-direction:column;gap:20px">
+<li>Pilot on one of our real semantic views</li>
+<li>Compare our converter with the official Apache Ossie converters</li>
+<li>Connect one dashboard and one AI assistant to the same OSI file</li>
+</ul></div>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno-static">15</p></div>
+<aside>Say the limits before anyone asks. The pilot is the real test: take one existing semantic view, convert it, and check the numbers match in production.</aside>
+</section>
+
+<section id="close" class="dark" style="justify-content:center;gap:40px">
+<h2 class="rise" style="--i:0;font-size:120px;font-weight:700;line-height:1;color:#FFFFFF">Define once.<br>Move between tools.<br><span style="color:#5B8CFF">Same numbers.</span></h2>
+<p class="lede rise" style="--i:1">Live demo: osi-semantic-ontology-poc.vercel.app</p>
+<aside>Close on the one line. Offer the live demo: it walks the same story with real numbers, including the full ontology graph and the Snowflake to dbt conversion.</aside>
+</section>
+
+</main>
+<div id="notes" role="note"></div>
+<div id="bar"><i></i></div>
+<p id="hint">← → to move · N for notes · F for full screen</p>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('#stage > section')];
+  const stage = document.getElementById('stage'), notes = document.getElementById('notes');
+  const bar = document.querySelector('#bar i'), hint = document.getElementById('hint');
+  let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(7)) || 1) - 1));
+  const fit = () => {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `scale(${s}) translate(-50%, -50%)`;
+  };
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    const aside = slides[i].querySelector('aside');
+    notes.textContent = aside ? aside.textContent : 'No notes for this slide.';
+    bar.style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#slide-${i + 1}`);
+    document.title = `${i + 1}/${slides.length} · Ontology, semantic layers and OSI`;
+  };
+  addEventListener('resize', fit);
+  addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(7)); if (n && n - 1 !== i) show(n - 1); });
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) show(i + 1);
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) show(i - 1);
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key.toLowerCase() === 'n') notes.classList.toggle('on');
+    else if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    else return;
+    e.preventDefault();
+  });
+  addEventListener('click', (e) => { if (!notes.contains(e.target)) show(e.clientX < innerWidth / 3 ? i - 1 : i + 1); });
+  let x0 = null;
+  addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1);
+  });
+  setTimeout(() => { hint.style.opacity = '0'; }, 4000);
+  fit(); show(i);
+})();
+</script>
+</body>
+</html>

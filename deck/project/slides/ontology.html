@@ -1,0 +1,23 @@
+<section id="ontology">
+<h2 class="title">An ontology is a map of what things are and how they relate</h2>
+<p class="lede">A formal, machine-readable description of a domain: the kinds of things in it, the relationships between them, and the rules that hold.</p>
+<div class="rise" style="--i:1;position:relative;width:1664px;height:460px">
+<x-connector x1="660" y1="108" x2="340" y2="108" head="end" style="color:#0057FF;border-width:3px"></x-connector>
+<x-connector x1="1000" y1="108" x2="1320" y2="108" head="end" style="color:#0057FF;border-width:3px"></x-connector>
+<x-connector x1="170" y1="300" x2="170" y2="156" head="end" style="color:#7A3FE0;border-width:3px;border-style:dashed"></x-connector>
+<x-connector x1="830" y1="300" x2="830" y2="156" head="end" style="color:#7A3FE0;border-width:3px;border-style:dashed"></x-connector>
+<div class="node" style="position:absolute;left:0;top:60px;width:340px;height:96px;display:flex;align-items:center;justify-content:center"><p>Customer</p></div>
+<div class="node" style="position:absolute;left:660px;top:60px;width:340px;height:96px;display:flex;align-items:center;justify-content:center"><p>Order</p></div>
+<div class="node" style="position:absolute;left:1320px;top:60px;width:340px;height:96px;display:flex;align-items:center;justify-content:center"><p>Product</p></div>
+<p class="rel-label" style="position:absolute;left:380px;top:62px;width:260px;text-align:center">is placed by</p>
+<p class="rel-label" style="position:absolute;left:1040px;top:62px;width:260px;text-align:center">contains</p>
+<p class="rel-label" style="position:absolute;left:190px;top:212px;width:240px;color:#5527AD">is a kind of</p>
+<p class="rel-label" style="position:absolute;left:850px;top:212px;width:240px;color:#5527AD">is a kind of</p>
+<div class="node subset" style="position:absolute;left:0;top:300px;width:340px;height:96px;display:flex;align-items:center;justify-content:center"><p>TestCustomer</p></div>
+<div class="node subset" style="position:absolute;left:660px;top:300px;width:340px;height:96px;display:flex;align-items:center;justify-content:center"><p>ReturnedOrder</p></div>
+<p class="small" style="position:absolute;left:0;top:410px;width:600px">rule: is_test = true</p>
+<p class="small" style="position:absolute;left:660px;top:410px;width:600px">rule: status = ‘returned’</p>
+</div>
+<div class="foot"><p>Ontology · Semantic layers · OSI</p><p class="pageno"></p></div>
+<aside>Think of a hospital’s medical encyclopedia rather than its formula sheet: pneumonia is a kind of lung infection, treated by antibiotics. Here: an order is placed by a customer and contains a product; a test customer is a kind of customer, defined by a rule. Because it is formal, software can reason over it.</aside>
+</section>
