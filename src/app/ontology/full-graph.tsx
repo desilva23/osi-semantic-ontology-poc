@@ -9,6 +9,7 @@ import { KeyRound, Link2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Switch } from "@/components/ui";
 import type { GraphNode, ModelField, ModelView, OntologyView } from "@/lib/types";
+import { NetworkGraph } from "./network-graph";
 
 /* ------------------------------------------------------------------ layout */
 const FIELD_H = 30;
@@ -304,7 +305,8 @@ function Tooltip({ info, x, y }: { info: Info; x: number; y: number }) {
 
 /* ------------------------------------------------------------------ overlay */
 export function FullGraph({ onto, model, onClose }: { onto: OntologyView; model: ModelView; onClose: () => void }) {
-  const [columns, setColumns] = useState(true);
+  const [view, setView] = useState<"network" | "structured">("network");
+  const [columns, setColumns] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<{ info: Info; x: number; y: number } | null>(null);
   const { nodes, edges } = useMemo(() => buildGraph(onto, model, columns, selected), [onto, model, columns, selected]);
@@ -323,15 +325,33 @@ export function FullGraph({ onto, model, onClose }: { onto: OntologyView; model:
         <h2 className="font-display text-[1.5rem] font-semibold uppercase">Full ontology graph</h2>
         <p className="text-[0.875rem] text-ink-3">
           {onto.nodes.filter((n) => n.kind === "metric").length} metrics · {model.datasets.length} tables
-          {columns ? ` · ${fields} columns` : ""} · hover anything for details, click to trace its connections
+          {columns ? ` · ${fields} columns` : ""}{view === "structured" ? " · click to trace connections" : ""}
         </p>
         <div className="ml-auto flex items-center gap-5">
+          <div role="tablist" aria-label="Graph view" className="flex border border-blue">
+            {([["network", "Network"], ["structured", "Structured"]] as const).map(([k, l]) => (
+              <button key={k} role="tab" aria-selected={view === k} onClick={() => { setView(k); setSelected(null); setHover(null); }}
+                className={`px-3 py-1.5 text-[0.875rem] font-medium ${view === k ? "bg-blue text-white" : "text-ink-2 hover:text-blue"}`}>{l}</button>
+            ))}
+          </div>
           <Switch checked={columns} onChange={(v) => { setColumns(v); setSelected(null); }} label="Show columns" />
           <button type="button" onClick={onClose} className="inline-flex h-9 items-center gap-2 border border-ink-3 px-3 text-[0.875rem] text-ink hover:border-blue hover:text-blue">
             <X className="h-4 w-4" aria-hidden /> Close <span className="text-ink-3">Esc</span>
           </button>
         </div>
       </header>
+      {view === "network" ? (
+      <div className="flex flex-wrap gap-x-5 gap-y-1 border-b border-grid bg-surface px-5 py-2 text-[0.8125rem] text-ink-2">
+        <span><span className="mr-1.5 inline-block h-3 w-5 rounded-full bg-[#cf7a2d] align-middle" />metric</span>
+        <span><span className="mr-1.5 inline-block h-3 w-5 rounded-[3px] bg-[#2f5fe3] align-middle" />business concept</span>
+        <span><span className="mr-1.5 inline-block h-3 w-5 rounded-[3px] bg-[#7a3fe0] align-middle" />subset defined by a rule</span>
+        <span><span className="mr-1.5 inline-block h-0.5 w-5 bg-[#e8a33d] align-middle" />metric reads</span>
+        <span><span className="mr-1.5 inline-block w-5 border-t-2 border-dashed border-[#e57373] align-middle" />leaves out</span>
+        <span><span className="mr-1.5 inline-block w-5 border-t-2 border-dashed border-[#7a3fe0] align-middle" />is a kind of</span>
+        <span><span className="mr-1.5 inline-block h-0.5 w-5 bg-[#2f5fe3] align-middle" />join</span>
+        <span className="text-ink-3">drag nodes to rearrange · scroll to zoom · hover for details</span>
+      </div>
+      ) : (
       <div className="flex flex-wrap gap-x-5 gap-y-1 border-b border-grid bg-surface px-5 py-2 text-[0.8125rem] text-ink-2">
         <span><span className="mr-1.5 inline-block h-0.5 w-5 bg-blue align-middle" />join (many → one)</span>
         <span><span className="mr-1.5 inline-block w-5 border-t border-dashed border-ink-3 align-middle" />is a kind of</span>
@@ -339,7 +359,9 @@ export function FullGraph({ onto, model, onClose }: { onto: OntologyView; model:
         <span><span className="mr-1.5 inline-block w-5 border-t border-dashed border-wrong align-middle" />leaves out (shown when a metric is selected)</span>
         {columns && <span className="inline-flex items-center gap-1"><KeyRound className="h-3.5 w-3.5 text-blue" aria-hidden /> primary key · <Link2 className="h-3.5 w-3.5 text-blue" aria-hidden /> joins to another table · dashed column: used only inside formulas</span>}
       </div>
+      )}
       <div className="min-h-0 flex-1">
+        {view === "network" ? <NetworkGraph onto={onto} model={model} columns={columns} /> : (
         <ReactFlow
           key={columns ? "columns" : "core"}
           nodes={nodes} edges={edges} nodeTypes={nodeTypes} forceColorMode="light" fitView fitViewOptions={{ padding: 48 }}
@@ -358,8 +380,9 @@ export function FullGraph({ onto, model, onClose }: { onto: OntologyView; model:
           <Controls showInteractive={false} position="bottom-right" />
           <AutoFit />
         </ReactFlow>
+        )}
       </div>
-      {hover && <Tooltip {...hover} />}
+      {hover && view === "structured" && <Tooltip {...hover} />}
     </div>
   );
 }

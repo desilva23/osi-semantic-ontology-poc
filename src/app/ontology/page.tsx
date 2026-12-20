@@ -157,7 +157,7 @@ export default function OntologySheet() {
                 <span className="hidden text-[0.75rem] text-ink-3 lg:inline">blue: joins · dashed: is a kind of · red: leaves out</span>
                 <button type="button" onClick={() => setFull(true)}
                   className="inline-flex h-8 items-center gap-2 bg-blue px-3 text-[0.8125rem] font-semibold text-white transition-colors hover:bg-blue-ink">
-                  <Maximize2 className="h-3.5 w-3.5" aria-hidden /> Full graph with columns
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden /> Full graph
                 </button>
               </div>
             }>
